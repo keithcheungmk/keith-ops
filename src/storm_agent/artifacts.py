@@ -5,6 +5,7 @@ from pathlib import Path
 
 from storm_agent.briefing import readme_markdown
 from storm_agent.models import StormResult
+from storm_agent.pages import briefing_pages_url
 
 
 def topic_slug(topic: str) -> str:
@@ -14,7 +15,12 @@ def topic_slug(topic: str) -> str:
     return cleaned[:80] or "topic"
 
 
-def write_artifacts(result: StormResult, output_dir: Path) -> Path:
+def write_artifacts(
+    result: StormResult,
+    output_dir: Path,
+    *,
+    pages_base_url: str = "https://keithcheungmk.github.io/keith-ops",
+) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
 
     (output_dir / "00-topic.md").write_text(
@@ -112,11 +118,17 @@ def write_artifacts(result: StormResult, output_dir: Path) -> Path:
     (output_dir / "14-briefing.html").write_text(
         result.briefing_html or "_empty_\n", encoding="utf-8"
     )
+    slug = output_dir.name
+    briefing_url = briefing_pages_url(slug, pages_base_url)
+    (output_dir / "REVIEW.md").write_text(
+        result.review_md or "_empty_\n", encoding="utf-8"
+    )
     (output_dir / "README.md").write_text(
         readme_markdown(
             result.topic,
             headline=result.briefing_headline,
             slide_titles=result.briefing_slide_titles,
+            briefing_url=briefing_url,
         ),
         encoding="utf-8",
     )

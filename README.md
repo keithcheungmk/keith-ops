@@ -31,3 +31,5 @@ python -m pytest
 ### Cursor
 
 Ask the agent to analyse a new topic in detail, or name STORM. It should follow `.cursor/skills/storm-analysis/SKILL.md` and write artifacts under `outputs/<topic-slug>/`.
+
+**Read `REVIEW.md` first** for a stage-by-stage quick scan. Slide deck: [GitHub Pages](https://keithcheungmk.github.io/keith-ops/outputs/cooking-fume-sensor-complaint/14-briefing.html) (after merge to `main`).

@@ -44,7 +44,15 @@ python -m storm_agent analyze "Stanford STORM" --dry-run
 
 之後喺 Cursor 講「用 STORM 分析 XXX」或者「詳細分析一個新 topic」，agent 應該跟 `.cursor/skills/storm-analysis/SKILL.md`，產出寫入 `outputs/<slug>/`。
 
-混成流程：論文 STORM 負責有引用嘅檢索同長文；影片嗰套五鏡／矛盾地圖／簡報草稿／同行評審／**改寫簡報**疊喺證據上面（`09`–`13`），再交 **`14-briefing.html` 簡報**（人要睇嘅主交付）。對照見 [`docs/four-prompt-vs-storm.md`](four-prompt-vs-storm.md)。四提示詞版本**唔等於** NAACL 原版，唔可以跳過上網。評審之後一定要改稿。對人講結論時先指簡報。
+混成流程：論文 STORM 負責有引用嘅檢索同長文；影片嗰套五鏡／矛盾地圖／簡報草稿／同行評審／**改寫簡報**疊喺證據上面（`09`–`13`），再出 **`REVIEW.md` 快閱**同 **`14-briefing.html` 簡報**（GitHub Pages 開）。對照見 [`docs/four-prompt-vs-storm.md`](four-prompt-vs-storm.md)。
+
+### 點樣睇交付
+
+1. **`REVIEW.md`** — 各 stage 3–5 行快閱（Cursor / GitHub 直接 render）
+2. **GitHub Pages 簡報** — `https://keithcheungmk.github.io/keith-ops/outputs/<slug>/14-briefing.html`（merge 去 `main` 後；repo Settings → Pages → GitHub Actions）
+3. **`13` / `07`** — 決策全文同有引用長文
+
+Cursor 撳 `.html` **只會見原始碼**。本機可用 **Simple Browser: Show**（命令面板）預覽 `file://`，或 Chrome「打開檔案」。Canva 可選：人手把 `REVIEW.md` / `13` 貼去 Canva 做對外匯報，pipeline 唔自動生成。
 
 ## 已知限制（論文編輯回饋）
 

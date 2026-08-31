@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from storm_agent.artifacts import topic_slug
 from storm_agent.briefing import (
     fallback_slides,
     parse_briefing_payload,
@@ -18,6 +19,8 @@ from storm_agent.models import (
     Source,
     StormResult,
 )
+from storm_agent.pages import briefing_pages_url
+from storm_agent.review import fallback_review_body, wrap_review
 from storm_agent.parsing import (
     conversation_ended,
     extract_urls,
@@ -281,6 +284,71 @@ def _evidence_pack(
     return text[:18000]
 
 
+def _summarize_related(related: list[RelatedArticle]) -> str:
+    if not related:
+        return "N/A"
+    return "\n".join(f"- {item.title}" for item in related[:8])
+
+
+def _summarize_perspectives(perspectives: list[Perspective]) -> str:
+    if not perspectives:
+        return "N/A"
+    return "\n".join(f"- {p.as_persona()}" for p in perspectives)
+
+
+def _summarize_conversations(conversations: list[Conversation]) -> str:
+    lines: list[str] = []
+    for conversation in conversations:
+        if not conversation.turns:
+            continue
+        last = conversation.turns[-1].answer
+        snippet = last[:400] + ("..." if len(last) > 400 else "")
+        lines.append(f"**{conversation.perspective.name}:** {snippet}")
+    return "\n\n".join(lines[:6]) or "N/A"
+
+
+def build_review(
+    topic: str,
+    headline: str,
+    related: list[RelatedArticle],
+    perspectives: list[Perspective],
+    conversations: list[Conversation],
+    sources: list[Source],
+    outline: Outline,
+    lens_scan: str,
+    contradiction_map: str,
+    synthesis_brief: str,
+    peer_review: str,
+    lm: LanguageModel,
+    *,
+    slug: str,
+    pages_base_url: str,
+) -> str:
+    briefing_url = briefing_pages_url(slug, pages_base_url)
+    body = lm.stage_review(
+        topic,
+        headline,
+        len(sources),
+        _summarize_related(related),
+        _summarize_perspectives(perspectives),
+        _summarize_conversations(conversations),
+        outline.to_markdown() or "N/A",
+        lens_scan,
+        contradiction_map,
+        synthesis_brief,
+        peer_review,
+    ).strip()
+    if not body:
+        body = fallback_review_body(topic, len(sources), len(perspectives))
+    return wrap_review(
+        body,
+        topic,
+        headline=headline or topic,
+        briefing_url=briefing_url,
+        source_count=len(sources),
+    )
+
+
 def build_briefing(
     topic: str,
     synthesis_brief: str,
@@ -302,11 +370,17 @@ def build_briefing(
 
 def critique(
     topic: str,
+    related: list[RelatedArticle],
+    perspectives: list[Perspective],
     conversations: list[Conversation],
     sources: list[Source],
+    outline: Outline,
     article: str,
     lm: LanguageModel,
-) -> tuple[str, str, str, str, str, str, str, list[str]]:
+    *,
+    slug: str,
+    pages_base_url: str,
+) -> tuple[str, str, str, str, str, str, str, list[str], str]:
     evidence = _evidence_pack(conversations, sources, article)
     lens_scan = lm.five_lens_scan(topic, evidence).strip()
     contradiction_map = lm.contradiction_map(topic, lens_scan, evidence).strip()
@@ -315,6 +389,22 @@ def critique(
     revised = lm.rewrite_brief(topic, draft, peer_review, contradiction_map).strip()
     headline, briefing_html, slide_titles = build_briefing(
         topic, revised, contradiction_map, lens_scan, lm
+    )
+    review_md = build_review(
+        topic,
+        headline,
+        related,
+        perspectives,
+        conversations,
+        sources,
+        outline,
+        lens_scan,
+        contradiction_map,
+        revised,
+        peer_review,
+        lm,
+        slug=slug,
+        pages_base_url=pages_base_url,
     )
     return (
         lens_scan,
@@ -325,6 +415,7 @@ def critique(
         headline,
         briefing_html,
         slide_titles,
+        review_md,
     )
 
 
@@ -365,6 +456,7 @@ class StormRunner:
         briefing_headline = prior.briefing_headline if prior else ""
         briefing_html = prior.briefing_html if prior else ""
         briefing_slide_titles = prior.briefing_slide_titles if prior else []
+        review_md = prior.review_md if prior else ""
 
         if do_research:
             related, perspectives, conversations = research(
@@ -393,8 +485,18 @@ class StormRunner:
                 briefing_headline,
                 briefing_html,
                 briefing_slide_titles,
+                review_md,
             ) = critique(
-                topic, conversations, sources, polished or article, self.lm
+                topic,
+                related,
+                perspectives,
+                conversations,
+                sources,
+                outline,
+                polished or article,
+                self.lm,
+                slug=topic_slug(topic),
+                pages_base_url=self.config.pages_base_url,
             )
 
         return StormResult(
@@ -415,4 +517,5 @@ class StormRunner:
             briefing_html=briefing_html,
             briefing_headline=briefing_headline,
             briefing_slide_titles=briefing_slide_titles,
+            review_md=review_md,
         )

@@ -106,39 +106,33 @@ Save `12-peer-review.md`.
 
 Apply every review finding. Do not invent sources: if evidence is missing, lower the score and name the gap. Output `## What changed` then the revised six-part brief.
 
-Save `13-synthesis-brief.md`. This is the written decision brief, **not** the thing you hand the user first.
+Save `13-synthesis-brief.md`. Written decision brief — not the quick-scan entry point.
 
-## Stage 11 — HTML briefing deck (the human deliverable)
+## Stage 11 — HTML briefing deck
 
-Turn the rewritten brief into a short slide deck. One idea per slide. Do not dump Markdown. Do not invent sources.
+Turn the rewritten brief into a short slide deck. One idea per slide. Save `14-briefing.html`.
 
-Save `14-briefing.html` and `README.md`. GitHub and Cursor **do not** render `.html` as a webpage when you click the file (you see source). Put a working https preview link in the README (for example `https://raw.githack.com/<owner>/<repo>/<branch>/outputs/<slug>/14-briefing.html` or htmlpreview.github.io). Locally, open the file in Chrome/Safari via File → Open.
+GitHub Pages URL (stable after merge to `main`): `https://keithcheungmk.github.io/keith-ops/outputs/<slug>/14-briefing.html`. Cursor/GitHub **do not** render `.html` when you click the file. Locally: Chrome/Safari File → Open, or Cursor command **Simple Browser: Show**.
 
-This is the **user-facing deliverable**. `00`–`13` are working papers.
+## Stage 12 — REVIEW.md (primary quick scan)
+
+Write `REVIEW.md`: each stage gets 3–5 bullets + link to the full file. Include headline, Pages briefing link, source count, biggest contradiction, top findings, gaps. This is what the user reads first in Cursor/GitHub.
+
+Optional manual polish: export to Canva/PDF for external presentations — not part of the automated pipeline.
+
+Save `README.md` as folder index (points to `REVIEW.md` first, then Pages briefing).
 
 ## Output contract
 
 ```
 outputs/<slug>/
-  README.md                  ← tell the human to open the HTML first
-  14-briefing.html           ← decision slides (open in a browser)
-  00-topic.md
-  01-related-articles.md
-  02-perspectives.md
-  03-conversations.md
-  04-sources.json
-  05-outline.md
-  06-article.md
-  07-report.md
-  08-references.md
-  09-five-lenses.md
-  10-contradiction-map.md
-  11-synthesis-brief-draft.md
-  12-peer-review.md
-  13-synthesis-brief.md
+  REVIEW.md                  ← START HERE (stage quick scan)
+  README.md                  ← folder index + Pages link
+  14-briefing.html           ← slide deck (open via GitHub Pages)
+  00-topic.md … 13-synthesis-brief.md
 ```
 
-Final user-facing answer: **point to `14-briefing.html` first**, then the biggest contradiction, source count, what peer review forced to change, and pointers to `13-synthesis-brief.md` (written brief) and `07-report.md` (long cited article). Do not claim publication-ready Wikipedia quality or “PhD in minutes.” Academic STORM is a pre-writing aid; the four-prompt overlay is a thinking aid on top of retrieved evidence.
+Final user-facing answer: **point to `REVIEW.md` first**, then the GitHub Pages briefing link, biggest contradiction, source count, what peer review changed, then `13-synthesis-brief.md` / `07-report.md` for depth. Do not claim publication-ready Wikipedia quality or “PhD in minutes.”
 
 See `docs/four-prompt-vs-storm.md`.
 

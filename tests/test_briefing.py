@@ -34,11 +34,16 @@ def test_fallback_slides_when_json_missing() -> None:
     assert "What changed" in html
 
 
-def test_readme_points_at_html() -> None:
-    text = readme_markdown("T", headline="One line", slide_titles=["Cover", "Ask"])
-    assert "14-briefing.html" in text
+def test_readme_points_at_review_and_pages() -> None:
+    text = readme_markdown(
+        "T",
+        headline="One line",
+        slide_titles=["Cover", "Ask"],
+        briefing_url="https://keithcheungmk.github.io/keith-ops/outputs/t/14-briefing.html",
+    )
+    assert "REVIEW.md" in text
+    assert "keithcheungmk.github.io" in text
     assert "Cover" in text
-    assert "原始碼" in text
 
 
 def test_cooking_fume_deck_has_eleven_slides() -> None:

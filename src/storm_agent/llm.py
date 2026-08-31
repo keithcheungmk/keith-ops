@@ -53,6 +53,21 @@ class LanguageModel(Protocol):
         lens_scan: str,
     ) -> str: ...
 
+    def stage_review(
+        self,
+        topic: str,
+        headline: str,
+        source_count: int,
+        related_summary: str,
+        perspectives_summary: str,
+        conversation_summary: str,
+        outline: str,
+        lens_scan: str,
+        contradiction_map: str,
+        synthesis_brief: str,
+        peer_review: str,
+    ) -> str: ...
+
 
 class BaseLM:
     def complete(self, prompt: str, *, fast: bool = False) -> str:
@@ -162,6 +177,36 @@ class BaseLM:
                 synthesis_brief=synthesis_brief,
                 contradiction_map=contradiction_map,
                 lens_scan=lens_scan,
+            )
+        )
+
+    def stage_review(
+        self,
+        topic: str,
+        headline: str,
+        source_count: int,
+        related_summary: str,
+        perspectives_summary: str,
+        conversation_summary: str,
+        outline: str,
+        lens_scan: str,
+        contradiction_map: str,
+        synthesis_brief: str,
+        peer_review: str,
+    ) -> str:
+        return self.complete(
+            prompts.STAGE_REVIEW.format(
+                topic=topic,
+                headline=headline,
+                source_count=source_count,
+                related_summary=related_summary,
+                perspectives_summary=perspectives_summary,
+                conversation_summary=conversation_summary,
+                outline=outline,
+                lens_scan=lens_scan,
+                contradiction_map=contradiction_map,
+                synthesis_brief=synthesis_brief,
+                peer_review=peer_review,
             )
         )
 
@@ -360,6 +405,18 @@ class DryRunLM(BaseLM):
                         },
                     ],
                 }
+            )
+        if prompt.startswith("Write the body of a REVIEW.md quick-scan"):
+            return (
+                "## Stage 1 — 相關頁面\n"
+                "- Listed related Wikipedia pages for STORM and long-form writing\n"
+                "- 全文 → [`01-related-articles.md`](01-related-articles.md)\n\n"
+                "## Stage 3 — 檢索對話\n"
+                "- Multi-perspective retrieval-grounded Q&A before outlining [1][2]\n"
+                "- 全文 → [`03-conversations.md`](03-conversations.md)\n\n"
+                "## Stage 10 — 決策簡報\n"
+                "- Four-prompt overlay is a thinking aid, not the NAACL engine\n"
+                "- 全文 → [`13-synthesis-brief.md`](13-synthesis-brief.md)\n"
             )
         return "OK"
 

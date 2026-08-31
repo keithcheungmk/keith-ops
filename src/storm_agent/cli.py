@@ -118,9 +118,10 @@ def main(argv: list[str] | None = None) -> int:
         do_generate_article=not args.skip_article,
         do_polish_article=not args.skip_article and not args.skip_polish,
     )
-    write_artifacts(result, output_dir)
+    write_artifacts(result, output_dir, pages_base_url=config.pages_base_url)
     print(f"Wrote STORM artifacts to {output_dir}")
-    print(f"Briefing (open in browser): {output_dir / '14-briefing.html'}")
+    print(f"Quick review: {output_dir / 'REVIEW.md'}")
+    print(f"Briefing (GitHub Pages): {config.pages_base_url.rstrip('/')}/outputs/{slug}/14-briefing.html")
     print(f"Perspectives: {len(result.perspectives)}")
     print(f"Conversations: {len(result.conversations)}")
     print(f"Sources: {len(result.sources)}")

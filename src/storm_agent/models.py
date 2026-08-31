@@ -105,4 +105,5 @@ class StormResult:
     briefing_html: str = ""
     briefing_headline: str = ""
     briefing_slide_titles: list[str] = field(default_factory=list)
+    review_md: str = ""
     extras: dict[str, Any] = field(default_factory=dict)

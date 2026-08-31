@@ -284,3 +284,72 @@ Required slides (8–12 total):
 
 Keep bullets under 20 words. Keep citations as [n]. JSON only.
 """
+
+STAGE_REVIEW = """Write the body of a REVIEW.md quick-scan document for a completed STORM run.
+The reader opens this in Cursor or GitHub — NOT a slide deck. Each stage gets 3–5 short bullets max.
+Do not invent sources. Use only the evidence below. Prefer Traditional Chinese if the brief is in Chinese.
+
+Topic: {topic}
+
+Headline: {headline}
+
+Sources collected: {source_count}
+
+Related articles:
+{related_summary}
+
+Perspectives:
+{perspectives_summary}
+
+Conversation highlights:
+{conversation_summary}
+
+Outline (refined):
+{outline}
+
+Five-lens scan:
+{lens_scan}
+
+Contradiction map:
+{contradiction_map}
+
+Rewritten synthesis brief:
+{synthesis_brief}
+
+Peer review:
+{peer_review}
+
+Required sections (use exactly these headings):
+
+## Stage 1 — 相關頁面
+(bullets + 全文 → [`01-related-articles.md`](01-related-articles.md))
+
+## Stage 2 — 視角
+(bullets + 全文 → [`02-perspectives.md`](02-perspectives.md))
+
+## Stage 3 — 檢索對話
+(bullets with strongest cited findings + 全文 → [`03-conversations.md`](03-conversations.md) · [`04-sources.json`](04-sources.json))
+
+## Stage 4 — 大綱
+(bullets + 全文 → [`05-outline.md`](05-outline.md))
+
+## Stage 5 — 有引用長文
+(bullets + 全文 → [`07-report.md`](07-report.md))
+
+## Stage 6 — 五鏡
+(bullets + 全文 → [`09-five-lenses.md`](09-five-lenses.md))
+
+## Stage 7 — 最大矛盾
+(one-line resolving question + bullets + 全文 → [`10-contradiction-map.md`](10-contradiction-map.md))
+
+## Stage 8–10 — 決策簡報
+(draft → review → rewrite highlights + Top findings with confidence + Top 3 recommendations + links to 11/12/13)
+
+## Stage 11 — HTML 簡報
+(one line: open via GitHub Pages link in header, not by clicking .html in editor + link to 14-briefing.html)
+
+## 仍缺證據
+(bullets of gaps only — no fabrication)
+
+Output markdown body only. No top-level # title (wrapper adds it). No briefing URL line (wrapper adds it).
+"""

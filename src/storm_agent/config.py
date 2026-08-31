@@ -22,5 +22,6 @@ class StormConfig:
     fast_model: str = "gpt-4o-mini"
     openai_base_url: str = "https://api.openai.com/v1"
     strict_wiki_sources: bool = False
+    pages_base_url: str = "https://keithcheungmk.github.io/keith-ops"
     offline: bool = False
     language: str = "en"

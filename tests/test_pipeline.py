@@ -55,9 +55,12 @@ def test_dry_run_pipeline_produces_outline_and_report(tmp_path: Path) -> None:
     assert '<section class="slide' in result.briefing_html
     assert "What changed" in result.briefing_html
     assert result.briefing_headline
+    assert result.review_md
+    assert "Stage 1" in result.review_md or "Stage 3" in result.review_md
 
-    write_artifacts(result, tmp_path)
+    write_artifacts(result, tmp_path, pages_base_url="https://example.github.io/keith-ops")
     expected = [
+        "REVIEW.md",
         "README.md",
         "00-topic.md",
         "01-related-articles.md",
@@ -90,7 +93,11 @@ def test_cli_dry_run(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / "out" / "13-synthesis-brief.md").is_file()
     brief = (tmp_path / "out" / "13-synthesis-brief.md").read_text(encoding="utf-8")
     assert "What changed" in brief
+    assert (tmp_path / "out" / "REVIEW.md").is_file()
+    review = (tmp_path / "out" / "REVIEW.md").read_text(encoding="utf-8")
+    assert "Stage" in review
     html = (tmp_path / "out" / "14-briefing.html").read_text(encoding="utf-8")
     assert '<section class="slide' in html
     readme = (tmp_path / "out" / "README.md").read_text(encoding="utf-8")
+    assert "REVIEW.md" in readme
     assert "14-briefing.html" in readme

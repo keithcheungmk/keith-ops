@@ -5,4 +5,4 @@ alwaysApply: true
 
 When the user asks for detailed / comprehensive / Wikipedia-style analysis of a **new topic**, or mentions STORM / Co-STORM / Stanford STORM, follow `.cursor/skills/storm-analysis/SKILL.md`.
 
-Research with multiple perspectives and retrieval-grounded conversations, then overlay the five-lens contradiction map, synthesis brief, peer review, a rewritten brief, and an HTML slide deck. Write artifacts into `outputs/<topic-slug>/`. Hand the user `14-briefing.html` first (`07-report.md` long article, `13-synthesis-brief.md` written brief). Do not skip retrieval in favour of four ungrounded prompts.
+Research with multiple perspectives and retrieval-grounded conversations, then overlay the five-lens contradiction map, synthesis brief, peer review, rewritten brief, HTML slide deck, and `REVIEW.md` stage quick scan. Hand the user **`REVIEW.md` first**, then the GitHub Pages briefing URL, then `13` / `07` for depth. Do not skip retrieval in favour of four ungrounded prompts.

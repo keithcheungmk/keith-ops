@@ -411,30 +411,31 @@ def readme_markdown(
     *,
     headline: str,
     slide_titles: list[str],
+    briefing_url: str = "",
     extra_summary: str = "",
-    preview_url: str = "",
 ) -> str:
     titles = "\n".join(
         f"{i}. {title}" for i, title in enumerate(slide_titles, start=1)
     )
     extra = f"\n{extra_summary.strip()}\n" if extra_summary.strip() else ""
-    preview = ""
-    if preview_url:
-        preview = f"**[▶ 喺瀏覽器打開簡報（真網頁）]({preview_url})**\n\n"
+    slides_link = ""
+    if briefing_url:
+        slides_link = (
+            f"**[▶ 簡報（GitHub Pages）]({briefing_url})**"
+            f" — merge 去 `main` 並開 Pages 後先穩定；"
+            f"Cursor 撳 `.html` 只會見原始碼。\n\n"
+        )
     return (
-        f"# 請先開簡報\n\n"
-        f"{preview}"
-        f"GitHub 同 Cursor 入面撳 `.html` **只會見到原始碼，唔會變成網頁**。"
-        f"請用上面嘅預覽連結，或下載後用 Chrome / Safari「打開檔案」。\n\n"
-        f"本地檔案：[14-briefing.html](14-briefing.html)（左右鍵或點擊翻頁；列印可出 PDF）。\n\n"
+        f"# {topic}\n\n"
+        f"**主入口：** [`REVIEW.md`](REVIEW.md) — 各 stage 快閱（5 分鐘掃晒）。\n\n"
+        f"{slides_link}"
         f"## 一句結論\n\n{headline or topic}\n"
         f"{extra}"
         f"## 投影片目錄\n\n{titles}\n\n"
-        f"## 附錄（工作稿，唔係主交付）\n\n"
-        f"- [`13-synthesis-brief.md`](13-synthesis-brief.md) — 評審後決策簡報\n"
+        f"## 全文 / 工作稿\n\n"
+        f"- [`13-synthesis-brief.md`](13-synthesis-brief.md) — 決策簡報\n"
         f"- [`07-report.md`](07-report.md) — 有引用長文\n"
-        f"- [`10-contradiction-map.md`](10-contradiction-map.md) — 矛盾地圖\n"
-        f"- [`09-five-lenses.md`](09-five-lenses.md) — 五鏡掃描\n"
+        f"- [`14-briefing.html`](14-briefing.html) — 簡報原始檔（請用 Pages 連結開）\n"
         f"- `00`–`12` — 檢索、對話、大綱、草稿、評審\n"
     )
 
