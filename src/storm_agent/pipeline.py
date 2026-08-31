@@ -1,0 +1,324 @@
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from storm_agent.config import StormConfig
+from storm_agent.llm import LanguageModel
+from storm_agent.models import (
+    Conversation,
+    DialogueTurn,
+    Outline,
+    Perspective,
+    RelatedArticle,
+    Source,
+    StormResult,
+)
+from storm_agent.parsing import (
+    conversation_ended,
+    extract_urls,
+    format_conversation,
+    format_full_conversations,
+    parse_outline,
+    parse_personas,
+    parse_queries,
+    parse_related_titles,
+)
+from storm_agent.retrieval import (
+    Retriever,
+    format_info,
+    number_sources,
+    rank_sources,
+    retrieve_many,
+    wikipedia_search,
+    wikipedia_toc,
+)
+
+BASIC_FACT_WRITER = Perspective(
+    name="Basic fact writer",
+    description="Basic fact writer focusing on broadly covering the basic facts about the topic.",
+)
+
+EXCLUDED_LEAD_HEADINGS = {"see also", "notes", "references", "external links", "contents"}
+
+
+def _offline_related(raw: str) -> list[RelatedArticle]:
+    articles: list[RelatedArticle] = []
+    seen: set[str] = set()
+    for url in extract_urls(raw):
+        title = url.rstrip("/").rsplit("/", 1)[-1].replace("_", " ")
+        key = title.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        articles.append(RelatedArticle(title=title, url=url, toc="N/A"))
+    for title in parse_related_titles(raw):
+        key = title.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        slug = title.replace(" ", "_")
+        articles.append(
+            RelatedArticle(
+                title=title,
+                url=f"https://en.wikipedia.org/wiki/{slug}",
+                toc="N/A",
+            )
+        )
+    return articles[:6]
+
+
+def discover_related_articles(
+    topic: str,
+    lm: LanguageModel,
+    retriever: Retriever,
+    *,
+    offline: bool = False,
+) -> list[RelatedArticle]:
+    raw = lm.related_topics(topic)
+    if offline:
+        return _offline_related(raw)
+    candidates = extract_urls(raw) + parse_related_titles(raw)
+    articles: list[RelatedArticle] = []
+    seen: set[str] = set()
+    for candidate in candidates:
+        try:
+            title, url, toc = wikipedia_toc(candidate)
+        except Exception:
+            try:
+                hits = wikipedia_search(candidate, k=1) or retriever.search(candidate, 1)
+            except Exception:
+                continue
+            if not hits:
+                continue
+            try:
+                title, url, toc = wikipedia_toc(hits[0].title or candidate)
+            except Exception:
+                continue
+        key = title.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        articles.append(RelatedArticle(title=title, url=url, toc=toc or "N/A"))
+        if len(articles) >= 6:
+            break
+    return articles or _offline_related(raw)
+
+
+def identify_perspectives(
+    topic: str,
+    related: list[RelatedArticle],
+    lm: LanguageModel,
+    max_perspective: int,
+) -> list[Perspective]:
+    examples = "N/A"
+    if related:
+        examples = "\n----------\n".join(
+            f"Title: {item.title}\nTable of Contents: {item.toc or 'N/A'}"
+            for item in related
+        )
+    personas = parse_personas(lm.personas(topic, examples))
+    unique: list[Perspective] = [BASIC_FACT_WRITER]
+    seen = {BASIC_FACT_WRITER.name.lower()}
+    for persona in personas:
+        key = persona.name.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(persona)
+        if len(unique) >= max_perspective + 1:
+            break
+    return unique
+
+
+def simulate_conversation(
+    topic: str,
+    perspective: Perspective,
+    lm: LanguageModel,
+    retriever: Retriever,
+    config: StormConfig,
+) -> Conversation:
+    conversation = Conversation(perspective=perspective)
+    for _ in range(config.max_conv_turn):
+        question = lm.ask_question(
+            topic,
+            perspective.as_persona(),
+            format_conversation(conversation.turns),
+        ).strip()
+        if conversation_ended(question):
+            break
+        queries = parse_queries(
+            lm.question_to_queries(topic, question),
+            config.max_search_queries_per_turn,
+        ) or [question]
+        hits = retrieve_many(
+            retriever,
+            queries,
+            config.search_top_k,
+            strict_wiki_sources=config.strict_wiki_sources,
+        )
+        numbered = number_sources(hits)
+        info = format_info(numbered)
+        if numbered:
+            answer = lm.answer_question(topic, question, info).strip()
+        else:
+            answer = (
+                "Sorry, I cannot find information for this question. "
+                "Please ask another question."
+            )
+        conversation.turns.append(
+            DialogueTurn(
+                question=question,
+                answer=answer,
+                search_queries=queries,
+                sources=numbered,
+            )
+        )
+    return conversation
+
+
+def research(
+    topic: str,
+    lm: LanguageModel,
+    retriever: Retriever,
+    config: StormConfig,
+) -> tuple[list[RelatedArticle], list[Perspective], list[Conversation]]:
+    related = discover_related_articles(
+        topic, lm, retriever, offline=config.offline
+    )
+    perspectives = identify_perspectives(
+        topic, related, lm, config.max_perspective
+    )
+    conversations: list[Conversation] = []
+    workers = max(1, min(config.max_thread_num, len(perspectives)))
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        futures = {
+            executor.submit(
+                simulate_conversation, topic, perspective, lm, retriever, config
+            ): perspective
+            for perspective in perspectives
+        }
+        for future in as_completed(futures):
+            conversations.append(future.result())
+    conversations.sort(key=lambda item: perspectives.index(item.perspective))
+    return related, perspectives, conversations
+
+
+def collect_sources(conversations: list[Conversation]) -> list[Source]:
+    collected: list[Source] = []
+    seen: set[str] = set()
+    for conversation in conversations:
+        for turn in conversation.turns:
+            for source in turn.sources:
+                if source.url in seen:
+                    continue
+                seen.add(source.url)
+                collected.append(source)
+    return number_sources(collected)
+
+
+def generate_outline(
+    topic: str, conversations: list[Conversation], lm: LanguageModel
+) -> tuple[Outline, Outline]:
+    draft = parse_outline(lm.draft_outline(topic))
+    refined = parse_outline(
+        lm.refine_outline(
+            topic,
+            draft.to_markdown() or "# Background\n# Method\n# Impact",
+            format_full_conversations(conversations),
+        )
+    )
+    if not refined.nodes:
+        refined = draft
+    return draft, refined
+
+
+def generate_article(
+    topic: str, outline: Outline, sources: list[Source], lm: LanguageModel
+) -> str:
+    sections: list[str] = []
+    for node in outline.top_level():
+        if node.title.strip().lower() in EXCLUDED_LEAD_HEADINGS:
+            continue
+        query = " ".join([topic, node.title, *node.descendant_titles()])
+        relevant = rank_sources(query, sources, k=8) or sources[:8]
+        numbered = number_sources(relevant)
+        subsections = "\n".join(f"- {title}" for title in node.descendant_titles()) or "N/A"
+        body = lm.write_section(
+            topic,
+            node.title,
+            subsections,
+            format_info(numbered),
+        ).strip()
+        if body:
+            sections.append(body)
+    return "\n\n".join(sections).strip()
+
+
+def polish_article(article: str, lm: LanguageModel) -> str:
+    if not article.strip():
+        return article
+    polished = lm.polish_article(article).strip() or article
+    lead = lm.lead_section(polished).strip()
+    if lead:
+        return f"{lead}\n\n{polished}".strip()
+    return polished
+
+
+class StormRunner:
+    def __init__(
+        self,
+        config: StormConfig,
+        lm: LanguageModel,
+        retriever: Retriever,
+    ) -> None:
+        self.config = config
+        self.lm = lm
+        self.retriever = retriever
+
+    def run(
+        self,
+        topic: str,
+        *,
+        do_research: bool = True,
+        do_generate_outline: bool = True,
+        do_generate_article: bool = True,
+        do_polish_article: bool = True,
+        prior: StormResult | None = None,
+    ) -> StormResult:
+        related: list[RelatedArticle] = prior.related_articles if prior else []
+        perspectives: list[Perspective] = prior.perspectives if prior else []
+        conversations: list[Conversation] = prior.conversations if prior else []
+        sources: list[Source] = prior.sources if prior else []
+        draft = prior.draft_outline if prior else Outline()
+        outline = prior.outline if prior else Outline()
+        article = prior.article if prior else ""
+        polished = prior.polished_article if prior else ""
+
+        if do_research:
+            related, perspectives, conversations = research(
+                topic, self.lm, self.retriever, self.config
+            )
+            sources = collect_sources(conversations)
+
+        if do_generate_outline:
+            draft, outline = generate_outline(topic, conversations, self.lm)
+
+        if do_generate_article:
+            article = generate_article(topic, outline, sources, self.lm)
+
+        if do_polish_article:
+            polished = polish_article(article, self.lm)
+        elif article:
+            polished = article
+
+        return StormResult(
+            topic=topic,
+            related_articles=related,
+            perspectives=perspectives,
+            conversations=conversations,
+            sources=sources,
+            draft_outline=draft,
+            outline=outline,
+            article=article,
+            polished_article=polished,
+        )

@@ -1,0 +1,94 @@
+---
+name: storm-analysis
+description: Run Stanford STORM multi-perspective research before writing a long-form analysis of a new topic. Use when the user asks for detailed analysis, a Wikipedia-style report, deep research, or names STORM / Co-STORM.
+---
+
+# Stanford STORM topic analysis
+
+STORM (Synthesis of Topic Outlines through Retrieval and Multi-perspective Question Asking) is a Stanford NLP method (Shao et al., NAACL 2024). Do **not** write a long article from a single prompt. Research first, then outline, then write with citations.
+
+Official system: https://storm-project.stanford.edu/research/storm/
+Paper: https://aclanthology.org/2024.naacl-long.347/
+Code: https://github.com/stanford-oval/storm
+
+This repository also has a local runner:
+
+```bash
+python -m storm_agent analyze "TOPIC" --dry-run
+python -m storm_agent analyze "TOPIC" -o outputs/topic-slug
+```
+
+Prefer the local runner when `OPENAI_API_KEY` is available. Otherwise execute the stages below with web search / fetch tools.
+
+## Non-negotiable rules
+
+1. Never skip pre-writing. Never dump a report from parametric memory alone.
+2. Ground every expert answer and article sentence on retrieved sources. If sources are missing, say so.
+3. Filter out unreliable hosts (social media, tabloids, content farms). See `src/storm_agent/filter.py`.
+4. Always include the default perspective: **Basic fact writer focusing on broadly covering the basic facts about the topic.**
+5. Ask **one** question per conversation turn. Stop a perspective if the writer would say `Thank you so much for your help!`.
+6. Write artifacts under `outputs/<topic-slug>/` using the filenames below. Do not leave the only copy in chat.
+
+## Stage 1 — Survey related articles
+
+Prompt an outline of closely related Wikipedia (or handbook) pages. Fetch their tables of contents. Drop boilerplate sections: See also, Notes, References, External links.
+
+Save `01-related-articles.md`.
+
+## Stage 2 — Identify perspectives
+
+From those TOCs, pick up to `max_perspective` (default 3) editors with distinct roles. Prepend the basic-fact writer. Each persona is `Name: focus description`.
+
+Save `02-perspectives.md`.
+
+## Stage 3 — Simulated conversations (the actual research)
+
+For each perspective, run up to `max_conv_turn` (default 3) turns:
+
+1. **Writer** asks one perspective-guided question using the conversation history.
+2. Split that question into 2–3 search queries.
+3. Search, fetch, and **sift** sources.
+4. **Expert** answers only from gathered snippets, with `[n]` citations.
+5. Keep the history so later questions can be follow-ups, not paraphrases of turn 1.
+
+Default total QA budget: `max_conv_turn * (max_perspective + 1)`.
+
+Save `03-conversations.md` and `04-sources.json`.
+
+## Stage 4 — Outline
+
+1. Draft an outline from the topic alone (`#` / `##` / `###` headings only).
+2. Refine it using **all** conversation transcripts so recovered details become sections.
+
+Save `05-outline.md` with both draft and refined outlines.
+
+## Stage 5 — Write, then polish
+
+For each top-level section, retrieve the most relevant collected snippets (section title + subsection titles as the query) and write encyclopedic prose with inline citations. Then:
+
+1. Remove duplicated sentences across sections.
+2. Add a 2–4 paragraph lead summary.
+3. Append a numbered references list.
+
+Save `06-article.md`, `07-report.md`, `08-references.md`.
+
+## Output contract
+
+```
+outputs/<slug>/
+  00-topic.md
+  01-related-articles.md
+  02-perspectives.md
+  03-conversations.md
+  04-sources.json
+  05-outline.md
+  06-article.md
+  07-report.md
+  08-references.md
+```
+
+Final user-facing answer: a short recap of perspectives used, source count, outline headings, and a pointer to `07-report.md`. Do not claim publication-ready Wikipedia quality; STORM is a pre-writing aid.
+
+## Co-STORM (optional, if the user wants to steer)
+
+If the user wants to participate: keep a hierarchical mind map of concepts, let them inject an utterance, and have a moderator raise questions about retrieved-but-unused facts. Still finish with the same artifact set.

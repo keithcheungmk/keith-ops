@@ -1,0 +1,8 @@
+---
+description: Use Stanford STORM for detailed analysis of a new topic. Never write the report from a single prompt.
+alwaysApply: true
+---
+
+When the user asks for detailed / comprehensive / Wikipedia-style analysis of a **new topic**, or mentions STORM / Co-STORM / Stanford STORM, follow `.cursor/skills/storm-analysis/SKILL.md`.
+
+Research with multiple perspectives and retrieval-grounded conversations, synthesize an outline, then write a cited report into `outputs/<topic-slug>/`.
