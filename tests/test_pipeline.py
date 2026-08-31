@@ -47,7 +47,10 @@ def test_dry_run_pipeline_produces_outline_and_report(tmp_path: Path) -> None:
     assert result.lens_scan
     assert result.contradiction_map
     assert result.synthesis_brief
+    assert result.synthesis_brief_draft
     assert result.peer_review
+    assert result.synthesis_brief != result.synthesis_brief_draft
+    assert "What changed" in result.synthesis_brief
 
     write_artifacts(result, tmp_path)
     expected = [
@@ -62,8 +65,9 @@ def test_dry_run_pipeline_produces_outline_and_report(tmp_path: Path) -> None:
         "08-references.md",
         "09-five-lenses.md",
         "10-contradiction-map.md",
-        "11-synthesis-brief.md",
+        "11-synthesis-brief-draft.md",
         "12-peer-review.md",
+        "13-synthesis-brief.md",
     ]
     for name in expected:
         path = tmp_path / name
@@ -77,6 +81,6 @@ def test_cli_dry_run(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
     code = main(["analyze", "Stanford STORM", "--dry-run", "-o", str(tmp_path / "out")])
     assert code == 0
-    assert (tmp_path / "out" / "07-report.md").is_file()
-    report = (tmp_path / "out" / "07-report.md").read_text(encoding="utf-8")
-    assert "Stanford STORM" in report
+    assert (tmp_path / "out" / "13-synthesis-brief.md").is_file()
+    brief = (tmp_path / "out" / "13-synthesis-brief.md").read_text(encoding="utf-8")
+    assert "What changed" in brief

@@ -99,10 +99,13 @@ def write_artifacts(result: StormResult, output_dir: Path) -> Path:
     (output_dir / "10-contradiction-map.md").write_text(
         (result.contradiction_map or "_empty_") + "\n", encoding="utf-8"
     )
-    (output_dir / "11-synthesis-brief.md").write_text(
-        (result.synthesis_brief or "_empty_") + "\n", encoding="utf-8"
+    (output_dir / "11-synthesis-brief-draft.md").write_text(
+        (result.synthesis_brief_draft or "_empty_") + "\n", encoding="utf-8"
     )
     (output_dir / "12-peer-review.md").write_text(
         (result.peer_review or "_empty_") + "\n", encoding="utf-8"
+    )
+    (output_dir / "13-synthesis-brief.md").write_text(
+        (result.synthesis_brief or "_empty_") + "\n", encoding="utf-8"
     )
     return output_dir

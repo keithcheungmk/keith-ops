@@ -124,4 +124,5 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Conversations: {len(result.conversations)}")
     print(f"Sources: {len(result.sources)}")
     print(f"Report: {output_dir / '07-report.md'}")
+    print(f"Brief:  {output_dir / '13-synthesis-brief.md'}")
     return 0

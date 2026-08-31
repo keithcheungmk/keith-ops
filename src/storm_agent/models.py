@@ -99,6 +99,7 @@ class StormResult:
     polished_article: str
     lens_scan: str = ""
     contradiction_map: str = ""
-    synthesis_brief: str = ""
+    synthesis_brief_draft: str = ""
     peer_review: str = ""
+    synthesis_brief: str = ""
     extras: dict[str, Any] = field(default_factory=dict)

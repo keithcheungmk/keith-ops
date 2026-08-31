@@ -6,4 +6,4 @@ This repository is `keith-ops`. For **detailed analysis of a new topic**, use th
 - Method notes: `docs/storm.md`
 - Local runner: `python -m storm_agent analyze "TOPIC"`
 
-Do not answer a deep-research request with a single ungrounded essay. Run retrieval-grounded STORM first, then the five-lens contradiction map, synthesis brief, and peer review (`docs/four-prompt-vs-storm.md`).
+Do not answer a deep-research request with a single ungrounded essay. Run retrieval-grounded STORM first, then the five-lens contradiction map, draft brief, peer review, and a rewritten brief (`13-synthesis-brief.md`). See `docs/four-prompt-vs-storm.md`.

@@ -282,13 +282,14 @@ def critique(
     sources: list[Source],
     article: str,
     lm: LanguageModel,
-) -> tuple[str, str, str, str]:
+) -> tuple[str, str, str, str, str]:
     evidence = _evidence_pack(conversations, sources, article)
     lens_scan = lm.five_lens_scan(topic, evidence).strip()
     contradiction_map = lm.contradiction_map(topic, lens_scan, evidence).strip()
-    synthesis_brief = lm.synthesis_brief(topic, contradiction_map, lens_scan).strip()
-    peer_review = lm.peer_review(topic, synthesis_brief, contradiction_map).strip()
-    return lens_scan, contradiction_map, synthesis_brief, peer_review
+    draft = lm.synthesis_brief(topic, contradiction_map, lens_scan).strip()
+    peer_review = lm.peer_review(topic, draft, contradiction_map).strip()
+    revised = lm.rewrite_brief(topic, draft, peer_review, contradiction_map).strip()
+    return lens_scan, contradiction_map, draft, peer_review, revised
 
 
 class StormRunner:
@@ -322,8 +323,9 @@ class StormRunner:
         polished = prior.polished_article if prior else ""
         lens_scan = prior.lens_scan if prior else ""
         contradiction_map = prior.contradiction_map if prior else ""
-        synthesis_brief = prior.synthesis_brief if prior else ""
+        synthesis_brief_draft = prior.synthesis_brief_draft if prior else ""
         peer_review = prior.peer_review if prior else ""
+        synthesis_brief = prior.synthesis_brief if prior else ""
 
         if do_research:
             related, perspectives, conversations = research(
@@ -343,7 +345,13 @@ class StormRunner:
             polished = article
 
         if do_research or do_generate_article:
-            lens_scan, contradiction_map, synthesis_brief, peer_review = critique(
+            (
+                lens_scan,
+                contradiction_map,
+                synthesis_brief_draft,
+                peer_review,
+                synthesis_brief,
+            ) = critique(
                 topic, conversations, sources, polished or article, self.lm
             )
 
@@ -359,6 +367,7 @@ class StormRunner:
             polished_article=polished,
             lens_scan=lens_scan,
             contradiction_map=contradiction_map,
-            synthesis_brief=synthesis_brief,
+            synthesis_brief_draft=synthesis_brief_draft,
             peer_review=peer_review,
+            synthesis_brief=synthesis_brief,
         )

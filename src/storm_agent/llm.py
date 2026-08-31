@@ -41,6 +41,10 @@ class LanguageModel(Protocol):
 
     def peer_review(self, topic: str, synthesis_brief: str, contradiction_map: str) -> str: ...
 
+    def rewrite_brief(
+        self, topic: str, synthesis_brief: str, peer_review: str, contradiction_map: str
+    ) -> str: ...
+
 
 class BaseLM:
     def complete(self, prompt: str, *, fast: bool = False) -> str:
@@ -121,6 +125,18 @@ class BaseLM:
             prompts.PEER_REVIEW.format(
                 topic=topic,
                 synthesis_brief=synthesis_brief,
+                contradiction_map=contradiction_map,
+            )
+        )
+
+    def rewrite_brief(
+        self, topic: str, synthesis_brief: str, peer_review: str, contradiction_map: str
+    ) -> str:
+        return self.complete(
+            prompts.REWRITE_BRIEF.format(
+                topic=topic,
+                synthesis_brief=synthesis_brief,
+                peer_review=peer_review,
                 contradiction_map=contradiction_map,
             )
         )
@@ -265,7 +281,17 @@ class DryRunLM(BaseLM):
             return (
                 "Weakest link: 'PhD-level in minutes' is marketing, not the paper.\n"
                 "Missing sixth angle: the human editor who still has to check sources.\n"
-                "Grade: B."
+                "Grade: B. Rewrite instruction: state that the four-prompt overlay is not the NAACL engine."
+            )
+        if prompt.startswith("Rewrite the synthesis brief"):
+            return (
+                "## What changed\n"
+                "- Dropped the PhD-in-minutes claim (review: marketing).\n"
+                "- Named the missing human editor (review: sixth angle).\n\n"
+                "## Revised brief\n"
+                "Summary: STORM improves outline research by multi-perspective retrieval; "
+                "the four-prompt overlay is a thinking aid, not the NAACL engine.\n"
+                "Recommendation: keep citations, a contradiction map, and a rewritten brief."
             )
         return "OK"
 

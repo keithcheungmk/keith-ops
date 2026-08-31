@@ -1,4 +1,6 @@
-# 綜合簡報
+# 綜合簡報（評審前草稿）
+
+> 此為 Stage 8 草稿。決策請用 [`13-synthesis-brief.md`](13-synthesis-brief.md)。
 
 ## 1. 摘要（三句）
 

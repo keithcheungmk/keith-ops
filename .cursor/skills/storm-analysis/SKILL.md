@@ -90,17 +90,23 @@ Let the lenses collide. Overlap = robust. Gaps nobody mentioned = blind spots. F
 
 Save `10-contradiction-map.md`.
 
-## Stage 8 — Synthesis brief
+## Stage 8 — Synthesis brief (draft)
 
 CEO-level brief: 3-sentence summary, what consensus gets right/misses, five findings with 1–10 confidence, one hidden connection, practical recommendation. Do not flatten contradictions.
 
-Save `11-synthesis-brief.md`. This is the user-facing decision artifact; `07-report.md` remains the long cited article.
+Save `11-synthesis-brief-draft.md`. This is the pre-review draft, not the decision artifact.
 
 ## Stage 9 — Peer review
 
-Harsh self-review: overconfident scores, weakest claim, over-represented lens, missing sixth angle, grade plus one rewrite instruction.
+Harsh self-review: overconfident scores, weakest claim, over-represented lens, missing sixth angle, grade plus one rewrite instruction. Do **not** stop here.
 
 Save `12-peer-review.md`.
+
+## Stage 10 — Rewrite the brief
+
+Apply every review finding. Do not invent sources: if evidence is missing, lower the score and name the gap. Output `## What changed` then the revised six-part brief.
+
+Save `13-synthesis-brief.md`. This is the user-facing decision artifact; `07-report.md` remains the long cited article.
 
 ## Output contract
 
@@ -117,11 +123,12 @@ outputs/<slug>/
   08-references.md
   09-five-lenses.md
   10-contradiction-map.md
-  11-synthesis-brief.md
+  11-synthesis-brief-draft.md
   12-peer-review.md
+  13-synthesis-brief.md
 ```
 
-Final user-facing answer: recap of lenses, the biggest contradiction, source count, pointer to `11-synthesis-brief.md` (decision) and `07-report.md` (long cited article). Do not claim publication-ready Wikipedia quality or “PhD in minutes.” Academic STORM is a pre-writing aid; the four-prompt overlay is a thinking aid on top of retrieved evidence.
+Final user-facing answer: recap of lenses, the biggest contradiction, source count, pointer to `13-synthesis-brief.md` (revised decision brief) and `07-report.md` (long cited article). Mention what the peer review forced to change. Do not claim publication-ready Wikipedia quality or “PhD in minutes.” Academic STORM is a pre-writing aid; the four-prompt overlay is a thinking aid on top of retrieved evidence.
 
 See `docs/four-prompt-vs-storm.md`.
 

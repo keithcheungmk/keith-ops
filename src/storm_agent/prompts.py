@@ -198,7 +198,38 @@ Contradiction map:
 2. WEAKEST LINK: the claim you are least confident in, and what evidence would fix it
 3. BIAS CHECK: which lens was over-represented?
 4. MISSING SIXTH ANGLE: a perspective that would change conclusions
-5. OVERALL GRADE and one rewrite instruction (do not rewrite the whole brief)
+5. OVERALL GRADE and one rewrite instruction (do not rewrite the whole brief here)
 
 Peer review:
+"""
+
+REWRITE_BRIEF = """Rewrite the synthesis brief so it actually fixes the peer-review findings.
+Do not invent sources. If the review asks for missing evidence, lower the confidence score and name the gap instead of fabricating data.
+Keep contradictions explicit. Keep the same six-part structure.
+
+Topic: {topic}
+
+Original brief:
+{synthesis_brief}
+
+Peer review:
+{peer_review}
+
+Contradiction map:
+{contradiction_map}
+
+Output exactly:
+
+## What changed
+- bullets: what you changed and why (map each to a review finding)
+
+## Revised brief
+1. Executive summary (3 sentences max)
+2. What the consensus gets right
+3. What the consensus misses
+4. Five findings ranked by reliability, with a 1-10 confidence score each
+5. One hidden connection across lenses
+6. Practical recommendation
+
+Rewritten brief:
 """
