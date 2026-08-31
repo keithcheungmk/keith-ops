@@ -5,4 +5,4 @@ alwaysApply: true
 
 When the user asks for detailed / comprehensive / Wikipedia-style analysis of a **new topic**, or mentions STORM / Co-STORM / Stanford STORM, follow `.cursor/skills/storm-analysis/SKILL.md`.
 
-Research with multiple perspectives and retrieval-grounded conversations, synthesize an outline, then write a cited report into `outputs/<topic-slug>/`.
+Research with multiple perspectives and retrieval-grounded conversations, then overlay the five-lens contradiction map, synthesis brief, and peer review. Write artifacts into `outputs/<topic-slug>/` (`07-report.md` long article, `11-synthesis-brief.md` decision brief). Do not skip retrieval in favour of four ungrounded prompts.
