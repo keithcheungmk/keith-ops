@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenAI purchasing Mac mini and Mac Studio</title>
+<script>document.documentElement.classList.add("js");</script>
+<style>
+:root {
+  --bg: #10141c;
+  --panel: #1a2230;
+  --text: #f4efe6;
+  --muted: #9aa3b2;
+  --accent: #e4b06a;
+  --accent-2: #7eb8d4;
+  --line: rgba(244,239,230,.12);
+  --shadow: 0 18px 50px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
+}
+.slide {
+  display: flex; position: relative; min-height: 100vh;
+  padding: 6vh 7vw 10vh;
+}
+html:not(.js) nav.hud, html:not(.js) .progress { display: none; }
+html:not(.js) .slide { border-bottom: 1px solid var(--line); }
+html.js, html.js body { height: 100%; }
+html.js .deck { height: 100%; position: relative; overflow: hidden; }
+html.js .slide {
+  position: absolute; inset: 0; display: none; min-height: 0;
+}
+html.js .slide.active { display: flex; }
+.inner {
+  margin: auto 0; width: 100%; max-width: 1100px;
+}
+.kicker {
+  margin: 0 0 1rem; letter-spacing: .18em; text-transform: uppercase;
+  font-size: .78rem; color: var(--accent); font-weight: 600;
+}
+h1 {
+  margin: 0 0 1.2rem; font-size: clamp(1.8rem, 4.2vw, 3.1rem);
+  line-height: 1.2; font-weight: 700;
+}
+.title-slide h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); max-width: 18ch; }
+.lede {
+  font-size: clamp(1.15rem, 2.4vw, 1.7rem); line-height: 1.45;
+  color: var(--accent); max-width: 34ch; margin: 0;
+}
+.sub { color: var(--muted); margin: -.4rem 0 1.4rem; font-size: 1.05rem; }
+ul { margin: 0; padding: 0; list-style: none; }
+li {
+  position: relative; padding: .45rem 0 .45rem 1.4rem;
+  font-size: clamp(1rem, 1.8vw, 1.28rem); line-height: 1.45;
+  border-bottom: 1px solid var(--line);
+}
+li:last-child { border-bottom: 0; }
+li::before {
+  content: ""; position: absolute; left: 0; top: 1.05em;
+  width: .55rem; height: .55rem; border-radius: 50%; background: var(--accent);
+}
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; margin-top: .4rem; }
+.panel {
+  background: var(--panel); border-radius: 16px; padding: 1.2rem 1.3rem;
+  box-shadow: var(--shadow); min-height: 12rem;
+}
+.panel h3 { margin: 0 0 .8rem; font-size: 1.05rem; letter-spacing: .04em; }
+.panel-a h3 { color: var(--accent); }
+.panel-b h3 { color: var(--accent-2); }
+.panel li { font-size: 1.02rem; border-bottom-color: transparent; padding-left: 1.15rem; }
+.cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: .9rem;
+}
+.card {
+  background: var(--panel); border-radius: 14px; padding: 1rem 1.05rem;
+  min-height: 8.5rem;
+}
+.card h3 { margin: 0 0 .45rem; font-size: .92rem; color: var(--accent); }
+.card p { margin: 0; color: var(--text); font-size: .95rem; line-height: 1.4; }
+table.findings {
+  width: 100%; border-collapse: collapse; font-size: 1.05rem;
+}
+table.findings th, table.findings td {
+  text-align: left; padding: .7rem .6rem; border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+table.findings th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+table.findings td:last-child, table.findings th:last-child {
+  text-align: center; width: 4.5rem; color: var(--accent); font-weight: 700;
+}
+.highlight {
+  font-size: clamp(1.15rem, 2.3vw, 1.65rem); line-height: 1.4;
+  color: var(--accent); margin: 0 0 1.2rem; max-width: 38ch;
+}
+.foot {
+  margin: 1.4rem 0 0; color: var(--muted); font-size: .85rem;
+}
+nav.hud {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .7rem 1.2rem 1rem; background: linear-gradient(transparent, rgba(16,20,28,.92));
+  font-size: .9rem; color: var(--muted);
+}
+nav.hud button {
+  background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 999px; padding: .4rem .9rem; cursor: pointer; font: inherit;
+}
+nav.hud button:disabled { opacity: .35; cursor: default; }
+.progress {
+  position: fixed; top: 0; left: 0; height: 3px; background: var(--accent);
+  width: 0; z-index: 2;
+}
+@media (max-width: 800px) {
+  .split, .cards { grid-template-columns: 1fr; }
+  .slide { padding: 5vh 6vw 12vh; }
+  h1 { font-size: 1.7rem; }
+}
+@media print {
+  html, body, .deck { height: auto; background: #fff; color: #111; }
+  nav.hud, .progress { display: none; }
+  .slide {
+    position: relative; display: flex !important; height: 100vh;
+    page-break-after: always; break-after: page; padding: 12mm;
+    color: #111;
+  }
+  .panel, .card, nav.hud button { background: #f4f1ea; box-shadow: none; }
+  .kicker, .lede, .highlight, .panel-a h3, .card h3, table.findings td:last-child { color: #8a5a12; }
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<main class="deck" id="deck" data-headline="OpenAI 大批買 Mac mini／Studio，主要係畀 computer-use agents 做強化學習環境同軌跡訓練，唔係取代 Nvidia 做大模型預訓練或對外 inference GPU 農場。">
+<section class="slide title-slide active" data-index="0" aria-label="Slide 1 of 10"><div class="inner"><p class="kicker">STORM 決策簡報</p><h1>OpenAI 同大批 Mac mini／Studio</h1><p class="lede">Agent 環境艦隊，唔係 inference GPU 農場。</p><p class="foot">評審後改寫 · 00–13 係工作稿</p></div></section><section class="slide layout-bullets" data-index="1" aria-label="Slide 2 of 10"><div class="inner"><p class="kicker">一句</p><h1>報道講緊咩</h1><ul><li>The Information（二手轉載）：數萬部 Mac mini／Studio [1][2][3]</li><li>用途：強化學習 + computer-use agents [1][2]</li><li>OpenAI／Apple 未喺本輪來源確認精確數量 [3]</li></ul><p class="foot">信心受 paywall 一手來源限制</p></div></section><section class="slide layout-split" data-index="2" aria-label="Slide 3 of 10"><div class="inner"><p class="kicker">產品證據</p><h1>點解需要「好多部電腦」</h1><div class="split"><div class="panel panel-a"><h3>OpenAI 官方</h3><ul><li>CUA／Operator：視覺 + RL 操作 GUI [5][6]</li><li>Screenshot → 滑鼠鍵盤動作 [5]</li><li>OSWorld ~38%：仍早期 [7]</li></ul></div><div class="panel panel-b"><h3>RL 本質</h3><ul><li>同環境互動攞 reward [18]</li><li>要可重置嘅瀏覽器／OS 沙盒</li><li>放大靠橫向節點數 [1][8]</li></ul></div></div></div></section><section class="slide layout-split" data-index="3" aria-label="Slide 4 of 10"><div class="inner"><p class="kicker">用戶追問</p><h1>係咪 inference GPU？</h1><div class="split"><div class="panel panel-a"><h3>唔係（主力）</h3><ul><li>唔取代雲端 GPU 預訓練 [2][4]</li><li>唔係 ChatGPT 對外 serving 卡農</li><li>報道分開 Mac 艦隊同 GPU lease [2][3]</li></ul></div><div class="panel panel-b"><h3>可以有嘅例外</h3><ul><li>Agent loop 內本地跑 policy</li><li>Metal／MLX 類 on-box 推理 [9][10]</li><li>仍然係環境節點角色為主</li></ul></div></div><p class="foot">信心 8／10：非 serving farm</p></div></section><section class="slide layout-bullets" data-index="4" aria-label="Slide 5 of 10"><div class="inner"><p class="kicker">硬體</p><h1>點解係 mini／Studio</h1><ul><li>統一記憶體：CPU／GPU／NPU 共用 [11][12]</li><li>桌電散熱長跑優於薄筆電 [1]</li><li>無螢幕鍵盤：密度同成本 [1][14]</li><li>統一記憶體＝「可能幫到」唔等於「已證購買動機」[9][1]</li></ul><p class="foot">評審後動機信心 6／10</p></div></section><section class="slide layout-cards" data-index="5" aria-label="Slide 6 of 10"><div class="inner"><p class="kicker">五鏡</p><h1>同一堆證據</h1><div class="cards"><article class="card"><h3>實踐者</h3><p>要大量可重置 GUI 沙盒同隔離 [5][8]</p></article><article class="card"><h3>學者</h3><p>RL＋統一記憶體機制可自洽 [18][11][9]</p></article><article class="card"><h3>懷疑者</h3><p>一手 paywall；未見 OpenAI 架構圖 [3]</p></article><article class="card"><h3>經濟</h3><p>買 vs Anthropic 租 AWS；Nvidia 仍霸預訓練 [1][4]</p></article><article class="card"><h3>歷史</h3><p>2025 agent 產品 → 2026 環境基礎設施 [5][17]</p></article></div></div></section><section class="slide layout-bullets" data-index="6" aria-label="Slide 7 of 10"><div class="inner"><p class="kicker">矛盾</p><h1>最大未解問題</h1><p class="highlight">環境-only 節點 vs 本機 policy+環境 同機——比例同成本各係幾多？</p><ul><li>答唔到：唔好斷言 Apple Silicon「打贏」H100 做 agent</li><li>Mac +29% 營收唔好當因果（CNBC：Neo／Pro）[15][16]</li><li>安全：RL 期間 agent 可能濫用工具 [8]</li></ul></div></section><section class="slide layout-table" data-index="7" aria-label="Slide 8 of 10"><div class="inner"><p class="kicker">評審後</p><h1>五項發現</h1><table class="findings"><thead><tr><th>#</th><th>發現</th><th>信心</th></tr></thead><tbody><tr><td>1</td><td>報道用途＝RL／computer-use 環境訓練 [1][2][3]</td><td>8</td></tr><tr><td>2</td><td>OpenAI 官方 CUA／Operator 用 RL 操作 GUI [5][6][7]</td><td>9</td></tr><tr><td>3</td><td>非對外 inference GPU 農場；本機 policy 推理另計 [2][4]</td><td>8</td></tr><tr><td>4</td><td>統一記憶體係合理機制，動機未證 [11][9][1]</td><td>6</td></tr><tr><td>5</td><td>Agent RL 要隔離；2026 事件係警示 [8]</td><td>7</td></tr></tbody></table></div></section><section class="slide layout-bullets" data-index="8" aria-label="Slide 9 of 10"><div class="inner"><p class="kicker">行動</p><h1>實際建議</h1><ul><li>心智模型：環境艦隊，唔係換 Nvidia</li><li>自建前先分清：要 macOS 保真度定任意 GUI VM</li><li>預算包隔離、映像、軌跡儲存 [8]</li><li>唔好用 Mac 營收飆升證明呢單 scoop [15][16]</li></ul></div></section><section class="slide layout-bullets" data-index="9" aria-label="Slide 10 of 10"><div class="inner"><p class="kicker">邊界</p><h1>仍缺證據</h1><ul><li>The Information 原文核對、OpenAI 官方確認</li><li>env-only vs colocated 比例同 $/successful task</li><li>18 條來源見 08-references.md</li><li>決策全文 13；長文 07</li></ul><p class="foot">GitHub Pages 開呢份簡報</p></div></section>
+</main>
+<nav class="hud" aria-label="Slide controls">
+  <button type="button" id="prev">上一頁</button>
+  <span id="pos">1 / 10</span>
+  <button type="button" id="next">下一頁</button>
+</nav>
+<script>
+(function () {
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const pos = document.getElementById("pos");
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+  const bar = document.getElementById("progress");
+  let i = 0;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, j) => s.classList.toggle("active", j === i));
+    pos.textContent = (i + 1) + " / " + slides.length;
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    bar.style.width = ((i + 1) / slides.length * 100) + "%";
+    try { history.replaceState(null, "", "#" + (i + 1)); } catch (err) {}
+  }
+  document.addEventListener("keydown", function (e) {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) {
+      e.preventDefault(); show(i + 1);
+    } else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) {
+      e.preventDefault(); show(i - 1);
+    } else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+  });
+  prev.addEventListener("click", function (e) { e.stopPropagation(); show(i - 1); });
+  next.addEventListener("click", function (e) { e.stopPropagation(); show(i + 1); });
+  document.getElementById("deck").addEventListener("click", function (e) {
+    if (e.target.closest("button, a, nav")) return;
+    show(e.clientX > window.innerWidth * 0.35 ? i + 1 : i - 1);
+  });
+  let touchX = null;
+  document.addEventListener("touchstart", function (e) {
+    touchX = e.changedTouches[0].clientX;
+  });
+  document.addEventListener("touchend", function (e) {
+    if (touchX == null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
+    touchX = null;
+  });
+  const fromHash = parseInt(String(location.hash || "").slice(1), 10);
+  show(fromHash ? fromHash - 1 : 0);
+})();
+</script>
+</body>
+</html>

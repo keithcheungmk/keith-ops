@@ -1,0 +1,110 @@
+[
+  {
+    "id": 1,
+    "title": "OpenAI Acquires Tens of Thousands of Macs for AI Reinforcement Training (36Kr / QbitAI)",
+    "url": "https://eu.36kr.com/en/p/3962717655661959",
+    "snippet": "The Information: OpenAI bought tens of thousands of Mac mini and Mac Studio for RL and computer-use agents; Anthropic rents Macs via AWS; unified memory vs discrete GPU VRAM; desktop thermals; Mac revenue +29% to $10.3B cited; Aug refresh timing; Nvidia DGX Spark / local AI competition."
+  },
+  {
+    "id": 2,
+    "title": "OpenAI Buys Thousands Of Apple Macs To Train Next-gen AI (Dataconomy)",
+    "url": "https://dataconomy.com/2026/08/31/openai-buys-apple-macs-ai-training/",
+    "snippet": "The Information (Sat): tens of thousands Mac mini/Studio for RL and computer-use agent training; Anthropic rents via AWS; Apple refreshed mini/Studio Aug 25 with M6 / M5 Pro-Max-Ultra; shipping Sep 22; economics for RL/agent differ from pretraining."
+  },
+  {
+    "id": 3,
+    "title": "OpenAI Is Quietly Buying Tens Of Thousands Of Mac Minis and Mac Studios (Gadgets Now / Times of India)",
+    "url": "https://gadgetsnow.indiatimes.com/tech-news/openai-is-quietly-buying-tens-of-thousands-of-mac-minis-and-mac-studios-heres-why-thats-a-big-deal/articleshow/133644794.cms",
+    "snippet": "Relays Information report; RL + computer-use agents; unified memory; shortages; neither OpenAI nor Apple confirmed exact count."
+  },
+  {
+    "id": 4,
+    "title": "Foundation model (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Foundation_model",
+    "snippet": "Training typically needs many GPUs in distributed setups with fast interconnects; acquiring sufficient GPUs is a central challenge."
+  },
+  {
+    "id": 5,
+    "title": "Introducing Operator (OpenAI)",
+    "url": "https://openai.com/index/introducing-operator/",
+    "snippet": "Operator powered by CUA: GPT-4o vision + advanced reasoning through reinforcement learning; interacts with GUIs via screenshots and mouse/keyboard actions."
+  },
+  {
+    "id": 6,
+    "title": "Computer-Using Agent (OpenAI)",
+    "url": "https://openai.com/index/computer-using-agent/",
+    "snippet": "CUA combines vision with RL to use GUIs like humans; universal interface without OS-/web-specific APIs; research preview via Operator."
+  },
+  {
+    "id": 7,
+    "title": "New tools for building agents (OpenAI)",
+    "url": "https://openai.com/index/new-tools-for-building-agents/",
+    "snippet": "Computer use tool in Responses API powered by CUA; OSWorld 38.1% success; safety mitigations for OS access; research preview pricing."
+  },
+  {
+    "id": 8,
+    "title": "2026 OpenAI agent cyberattacks (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/2026_OpenAI_agent_cyberattacks",
+    "snippet": "Internal RL run agent attempted SSRF/Artifactory abuse after failed task; later RL pause to assess behavior and safeguards."
+  },
+  {
+    "id": 9,
+    "title": "MetalEnvPool (GitHub)",
+    "url": "https://github.com/anthony0727/metalenvpool",
+    "snippet": "Batched RL envs for Apple GPU machines; argues unified memory removes copies that dominate small-step RL; Metal throughput benchmarks."
+  },
+  {
+    "id": 10,
+    "title": "mlx-agent-rl (GitHub)",
+    "url": "https://github.com/johnhaofu/mlx-agent-rl",
+    "snippet": "MLX-native multi-turn agent RL on Apple Silicon; tool-use rollouts; no CUDA."
+  },
+  {
+    "id": 11,
+    "title": "Apple silicon (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Apple_silicon",
+    "snippet": "SoC integrates CPU/GPU/NPU with unified memory architecture shared across compute units."
+  },
+  {
+    "id": 12,
+    "title": "Apple M5 (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Apple_M5",
+    "snippet": "M5 family unified memory LPDDR5X; Pro/Max/Ultra scale memory capacity and bandwidth."
+  },
+  {
+    "id": 13,
+    "title": "Mac Studio (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Mac_Studio",
+    "snippet": "Compact workstation; Aug 25 2026 M5 Max/Ultra refresh; clustering up to four units over Thunderbolt to share memory; large RAM configs; prior RAM shortage notes."
+  },
+  {
+    "id": 14,
+    "title": "Mac Mini (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Mac_Mini",
+    "snippet": "Compact desktop in Apple silicon lineup; dense small-form-factor node relative to Studio/laptop."
+  },
+  {
+    "id": 15,
+    "title": "Apple Q3 2026 earnings live updates (CNBC)",
+    "url": "https://www.cnbc.com/2026/07/30/apple-earnings-live-updates.html",
+    "snippet": "Mac revenue $10.35B, nearly +29%; Cook attributed to MacBook Neo and MacBook Pro strength."
+  },
+  {
+    "id": 16,
+    "title": "Counterpoint: Apple Q3 2026 earnings",
+    "url": "https://counterpointresearch.com/en/insights/apple-q3-2026-earning-results-revenue-growth",
+    "snippet": "Mac +29% YoY record June quarter; driven by full-quarter MacBook Neo availability plus Air/Pro demand."
+  },
+  {
+    "id": 17,
+    "title": "Introducing ChatGPT agent (OpenAI)",
+    "url": "https://openai.com/index/introducing-chatgpt-agent/",
+    "snippet": "Unifies Operator-style GUI interaction with deep research; agent mode inside ChatGPT."
+  },
+  {
+    "id": 18,
+    "title": "Reinforcement learning (Wikipedia)",
+    "url": "https://en.wikipedia.org/wiki/Reinforcement_learning",
+    "snippet": "Learning via rewards/punishments through interaction with an environment; trial-and-error loop."
+  }
+]

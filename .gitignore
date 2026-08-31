@@ -16,5 +16,7 @@ research/
 outputs/*
 !outputs/cooking-fume-sensor-complaint/
 !outputs/cooking-fume-sensor-complaint/**
+!outputs/openai-mac-mini-studio-purchase/
+!outputs/openai-mac-mini-studio-purchase/**
 *.log
 .DS_Store
