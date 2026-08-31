@@ -23,6 +23,8 @@ def test_parse_json_and_render_contains_slide_sections() -> None:
     assert html.count('<section class="slide') == 2
     assert "What changed" in html
     assert "ArrowRight" in html
+    assert "slide title-slide active" in html
+    assert 'classList.add("js")' in html
 
 
 def test_fallback_slides_when_json_missing() -> None:
@@ -36,6 +38,7 @@ def test_readme_points_at_html() -> None:
     text = readme_markdown("T", headline="One line", slide_titles=["Cover", "Ask"])
     assert "14-briefing.html" in text
     assert "Cover" in text
+    assert "原始碼" in text
 
 
 def test_cooking_fume_deck_has_eleven_slides() -> None:

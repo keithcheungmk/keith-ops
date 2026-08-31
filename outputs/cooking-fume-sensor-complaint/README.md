@@ -1,6 +1,16 @@
 # 請先開簡報
 
-用瀏覽器打開 **[14-briefing.html](14-briefing.html)**（左右鍵或點擊翻頁；列印可出 PDF）。GitHub 網頁本身唔會播放 HTML。`00`–`13` 係工作稿，唔係主交付。
+**GitHub / Cursor 入面撳 `14-briefing.html` 只會見到原始碼，唔會變成網頁。** 請撳下面呢條（真嘅瀏覽器頁）：
+
+**[▶ 打開決策簡報（11 頁，可翻頁）](https://raw.githack.com/keithcheungmk/keith-ops/cursor/storm-analysis-agent-d5df/outputs/cooking-fume-sensor-complaint/14-briefing.html)**
+
+備用：[htmlpreview](https://htmlpreview.github.io/?https://github.com/keithcheungmk/keith-ops/blob/cursor/storm-analysis-agent-d5df/outputs/cooking-fume-sensor-complaint/14-briefing.html)
+
+本機：下載 [`14-briefing.html`](14-briefing.html) 之後用 Chrome / Safari **檔案 → 打開**（唔好用編輯器撳）。左右鍵或點擊翻頁；列印可出 PDF。
+
+![封面：量度同判定係兩件事](slides/01-cover.png)
+
+`00`–`13` 係工作稿，唔係主交付。
 
 ## 一句結論
 

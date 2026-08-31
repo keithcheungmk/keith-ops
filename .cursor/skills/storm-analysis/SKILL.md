@@ -112,7 +112,7 @@ Save `13-synthesis-brief.md`. This is the written decision brief, **not** the th
 
 Turn the rewritten brief into a short slide deck. One idea per slide. Do not dump Markdown. Do not invent sources.
 
-Save `14-briefing.html` (open in a browser: arrow keys / click to advance; print to PDF) and `README.md` whose first line tells the user to open the HTML.
+Save `14-briefing.html` and `README.md`. GitHub and Cursor **do not** render `.html` as a webpage when you click the file (you see source). Put a working https preview link in the README (for example `https://raw.githack.com/<owner>/<repo>/<branch>/outputs/<slug>/14-briefing.html` or htmlpreview.github.io). Locally, open the file in Chrome/Safari via File → Open.
 
 This is the **user-facing deliverable**. `00`–`13` are working papers.
 

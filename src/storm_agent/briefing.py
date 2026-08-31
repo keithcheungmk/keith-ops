@@ -191,8 +191,9 @@ def _render_slide(slide: Slide, index: int, total: int) -> str:
         subtitle = f'<p class="sub">{_esc(slide.subtitle)}</p>'
     foot = f'<p class="foot">{_esc(slide.footnote)}</p>' if slide.footnote else ""
     kind = "title-slide" if slide.layout == "title" else f"layout-{slide.layout}"
+    active = " active" if index == 0 else ""
     return (
-        f'<section class="slide {kind}" data-index="{index}" aria-label="Slide {index + 1} of {total}">'
+        f'<section class="slide {kind}{active}" data-index="{index}" aria-label="Slide {index + 1} of {total}">'
         '<div class="inner">'
         f"{kicker}{title}{subtitle}{_render_body(slide)}{foot}"
         "</div></section>"
@@ -218,6 +219,7 @@ def render_html(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
+<script>document.documentElement.classList.add("js");</script>
 <style>
 :root {{
   --bg: #10141c;
@@ -231,15 +233,21 @@ def render_html(
 }}
 * {{ box-sizing: border-box; }}
 html, body {{
-  margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  margin: 0; background: var(--bg); color: var(--text);
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
 }}
-.deck {{ height: 100%; position: relative; overflow: hidden; }}
 .slide {{
-  position: absolute; inset: 0; display: none;
+  display: flex; position: relative; min-height: 100vh;
   padding: 6vh 7vw 10vh;
 }}
-.slide.active {{ display: flex; }}
+html:not(.js) nav.hud, html:not(.js) .progress {{ display: none; }}
+html:not(.js) .slide {{ border-bottom: 1px solid var(--line); }}
+html.js, html.js body {{ height: 100%; }}
+html.js .deck {{ height: 100%; position: relative; overflow: hidden; }}
+html.js .slide {{
+  position: absolute; inset: 0; display: none; min-height: 0;
+}}
+html.js .slide.active {{ display: flex; }}
 .inner {{
   margin: auto 0; width: 100%; max-width: 1100px;
 }}
@@ -363,7 +371,7 @@ nav.hud button:disabled {{ opacity: .35; cursor: default; }}
     prev.disabled = i === 0;
     next.disabled = i === slides.length - 1;
     bar.style.width = ((i + 1) / slides.length * 100) + "%";
-    if (history.replaceState) history.replaceState(null, "", "#" + (i + 1));
+    try {{ history.replaceState(null, "", "#" + (i + 1)); }} catch (err) {{}}
   }}
   document.addEventListener("keydown", function (e) {{
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) {{
@@ -404,15 +412,21 @@ def readme_markdown(
     headline: str,
     slide_titles: list[str],
     extra_summary: str = "",
+    preview_url: str = "",
 ) -> str:
     titles = "\n".join(
         f"{i}. {title}" for i, title in enumerate(slide_titles, start=1)
     )
     extra = f"\n{extra_summary.strip()}\n" if extra_summary.strip() else ""
+    preview = ""
+    if preview_url:
+        preview = f"**[▶ 喺瀏覽器打開簡報（真網頁）]({preview_url})**\n\n"
     return (
         f"# 請先開簡報\n\n"
-        f"用瀏覽器打開 **[14-briefing.html](14-briefing.html)**（左右鍵或點擊翻頁；列印可出 PDF）。"
-        f"GitHub 網頁本身唔會播放 HTML。\n\n"
+        f"{preview}"
+        f"GitHub 同 Cursor 入面撳 `.html` **只會見到原始碼，唔會變成網頁**。"
+        f"請用上面嘅預覽連結，或下載後用 Chrome / Safari「打開檔案」。\n\n"
+        f"本地檔案：[14-briefing.html](14-briefing.html)（左右鍵或點擊翻頁；列印可出 PDF）。\n\n"
         f"## 一句結論\n\n{headline or topic}\n"
         f"{extra}"
         f"## 投影片目錄\n\n{titles}\n\n"
