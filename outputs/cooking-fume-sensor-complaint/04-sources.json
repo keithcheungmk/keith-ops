@@ -1,0 +1,134 @@
+[
+  {
+    "index": 1,
+    "title": "Air Pollution Control Ordinance (Cap. 311) s.10 — air pollution abatement notices",
+    "url": "https://www.hklii.hk/en/legis/ord/311/full",
+    "snippet": "An authorized officer who is satisfied that emissions are causing or contributing to air pollution may issue an abatement notice. Relevant factors include location, time, duration, frequency, particle deposit, objectionable odour, staining, and sensory discomfort."
+  },
+  {
+    "index": 2,
+    "title": "EPD pamphlet: Control of Oily Fume and Cooking Odour from Restaurants and Food Business",
+    "url": "https://www.epd.gov.hk/epd/sites/default/files/epd/english/environmentinhk/air/guide_ref/files/pamphlet_oilfume_eng.pdf",
+    "snippet": "Emissions should not cause air pollution including odour nuisance and should be free from visible fume. ESP, hydrovent, UV-C and carbon controls; peak-load design; interlock; frequent cleaning because oily fume coats collector plates."
+  },
+  {
+    "index": 3,
+    "title": "LCQ15: Measures to control the emission of oily fumes and odours from restaurants (10 June 2026)",
+    "url": "https://www.info.gov.hk/gia/general/202606/10/P2026060900352.htm",
+    "snippet": "EPD investigates by kitchen inspection of control equipment and on-site odour assessment. No chemical concentration standard for objectionable odour. Prosecutions for notice non-compliance: 22/13/12 cases in 2023–2025."
+  },
+  {
+    "index": 4,
+    "title": "Newman et al., Excessive Smoke from a Neighborhood Restaurant (Air, 2025)",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12525928/",
+    "snippet": "AirBeam PM2.5 36.9 µg/m³ within 50 m during cooking vs 13.0 µg/m³ farther away. No enforcement: cookers outside Ohio EPA jurisdiction; sensor not FRM/FEM. Seven US states regulate food cookers."
+  },
+  {
+    "index": 5,
+    "title": "NSW EPA / DCCEEW, Local Government Air Quality Toolkit — Food outlets guidance note (2024)",
+    "url": "https://www.epa.nsw.gov.au/sites/default/files/240171-local-government-air-quality-toolkit-food-outlets-guidance-note.pdf",
+    "snippet": "Priority emissions: odours, greasy fume, fine PM, VOCs, PAHs/benzene/toluene. Odour complaints investigated with council checklists; stack/dispersion and maintenance emphasized."
+  },
+  {
+    "index": 6,
+    "title": "Zhao et al., Review of Effluents and Health Effects of Cooking (Aerosol Air Qual. Res.)",
+    "url": "https://doi.org/10.4209/aaqr.2019.04.0198",
+    "snippet": "Cooking oil fumes are a major indoor/outdoor PM source; composition includes PAHs, fatty acids, metals; ventilation capture is critical."
+  },
+  {
+    "index": 7,
+    "title": "Frontiers review: Indoor air pollution from cooking (2026)",
+    "url": "https://www.frontiersin.org/journals/environmental-science/articles/10.3389/fenvs.2026.1925033/full",
+    "snippet": "Cooking emits PM, UFPs, VOCs, PAHs, carbonyls, BC, NOx. Deep-frying and grilling generally higher; fuel and oil chemistry drive pathways."
+  },
+  {
+    "index": 8,
+    "title": "Tang et al., Impact of Cooking Methods on Indoor Air Quality (Indoor Air, 2024)",
+    "url": "https://onlinelibrary.wiley.com/doi/10.1155/2024/6355613",
+    "snippet": "Oil-based methods emit much more PM and VOCs than water-based methods; key VOC classes include aldehydes, ketones, furans and aromatics."
+  },
+  {
+    "index": 9,
+    "title": "Wikipedia: Indoor air quality",
+    "url": "https://en.wikipedia.org/wiki/Indoor_air_quality",
+    "snippet": "Cooking is a major indoor PM source; frying > boiling/grilling; Thanksgiving cooking can exceed 300 µg/m³ PM. Cooking also emits long-chain aldehydes and alkanes."
+  },
+  {
+    "index": 10,
+    "title": "WHO: What are the WHO Air quality guidelines? (2021 AQG)",
+    "url": "https://www.who.int/news-room/feature-stories/detail/what-are-the-who-air-quality-guidelines",
+    "snippet": "Guidelines are health-based recommendations, not legally binding standards. 2021 PM2.5 AQG: 5 µg/m³ annual, 15 µg/m³ 24-hour."
+  },
+  {
+    "index": 11,
+    "title": "WHO guidelines for indoor air quality: household fuel combustion (2014)",
+    "url": "https://www.who.int/news/item/12-11-2014-who-sets-benchmarks-to-reduce-health-damage-from-indoor-air-pollution",
+    "snippet": "PM2.5 emission-rate targets 0.23 mg/min unvented and 0.80 mg/min vented so ~90% of homes meet AQG."
+  },
+  {
+    "index": 12,
+    "title": "EPD leaflet: Cooking Fume Emission Control for the Restaurant and Catering Trade",
+    "url": "https://www.epd.gov.hk/epd/sites/default/files/epd/english/greenrestaurant/guidelines/files/cf_control.pdf",
+    "snippet": "APCO applies to oily fume and cooking odour. Combined grease filter + ESP or hydrovent + ESP common; design for peak load; ESP oily-fume removal up to 90%+ if maintained."
+  },
+  {
+    "index": 13,
+    "title": "Wikipedia: Particulate matter sampler",
+    "url": "https://en.wikipedia.org/wiki/Particulate_matter_sampler",
+    "snippet": "Gravimetric FRM is gold standard; BAM/TEOM continuous; OPCs and low-cost PM sensors use light scattering and are vulnerable to humidity and composition assumptions."
+  },
+  {
+    "index": 14,
+    "title": "Wikipedia: Photoionization detector",
+    "url": "https://en.wikipedia.org/wiki/Photoionization_detector",
+    "snippet": "PIDs screen VOCs continuously but signal may be quenched in high humidity; not compound-specific without GC."
+  },
+  {
+    "index": 15,
+    "title": "Li et al., Colorimetric Sensing of VOCs from Heated Cooking Oils (ACS Sensors / PMC)",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7992057/",
+    "snippet": "Colorimetric sensor arrays can discriminate cooking-oil VOC mixtures and correlate with SPME-GC–MS, but are research tools not regulatory methods."
+  },
+  {
+    "index": 16,
+    "title": "GCARE / MECS, Understanding the Performance of Low-Cost Sensors for Cooking Exposure (2024)",
+    "url": "https://mecs.org.uk/wp-content/uploads/2024/12/Understanding-the-Performance-of-Low-Cost-PM2.5-Sensors-for-Cooking-Exposure.pdf",
+    "snippet": "Six commercial PM sensors in a cooking-condition chamber: reliability depleted above RH >70%; better correlation with research-grade instruments at RH ≤70%."
+  },
+  {
+    "index": 17,
+    "title": "T/AHEMA 20-2022 Technical specification for on-line monitoring of cooking fume",
+    "url": "https://www.ttbz.org.cn/Home/PdfFileStreamGet/c3QsNjIyNjk(eq)",
+    "snippet": "Online system measures oil fume, PM and NMHC plus flue parameters; accuracy vs reference method specified; probe after purifier; data storage ≥1 year."
+  },
+  {
+    "index": 18,
+    "title": "T/SHAEPI 003-2022 Cooking fume online monitoring (light scattering) and supervision",
+    "url": "https://www.ttbz.org.cn/upload/file/20220914/6379874713798400341439579.pdf",
+    "snippet": "Light-scattering oil-fume monitors 0.01–10 mg/m³ range; process sensors for ESP current/voltage; HJ 212 data protocol; cites GB 18483 and HJ 1077."
+  },
+  {
+    "index": 19,
+    "title": "Compilation of Chinese local catering oil-fume emission limits",
+    "url": "https://ep.zwinsoft.com/%E4%BA%A7%E5%93%81%E4%B8%93%E9%A2%98/%E6%B2%B9%E7%83%9F%E7%9B%91%E6%B5%8B%E4%B8%93%E9%A2%98/",
+    "snippet": "Examples: Beijing DB11/1488-2018 oil fume 1.0 mg/m³, PM 5 mg/m³, NMHC 10 mg/m³; several provinces also set dimensionless odour-concentration limits (e.g. ≤60 or ≤70)."
+  },
+  {
+    "index": 20,
+    "title": "HJ 1077-2019 Infrared spectrophotometric method for oil fume and oil mist",
+    "url": "https://www.mee.gov.cn/",
+    "snippet": "Official Chinese laboratory method for oil fume/oil mist in stationary-source exhaust by infrared spectrophotometry, used with GB 18483 emission limits."
+  },
+  {
+    "index": 21,
+    "title": "Soneja et al., Humidity and gravimetric equivalency adjustments for nephelometers (Int. J. Environ. Res. Public Health, 2014)",
+    "url": "https://doi.org/10.3390/ijerph110606400",
+    "snippet": "Nephelometers over-read with humidity and need gravimetric conversion because factory calibration uses Arizona road dust, not cooking aerosol."
+  },
+  {
+    "index": 22,
+    "title": "EPD press release: Three Kwai Chung restaurants fined for cooking-fume nuisance (2017)",
+    "url": "https://www.info.gov.hk/gia/general/201707/11/P2017071100647.htm",
+    "snippet": "Exhaust into a narrow alley; statutory notices required ESPs; prosecution after non-compliance. Illustrates receptor geometry as well as equipment."
+  }
+]

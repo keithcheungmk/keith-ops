@@ -13,6 +13,8 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 research/
-outputs/
+outputs/*
+!outputs/cooking-fume-sensor-complaint/
+!outputs/cooking-fume-sensor-complaint/**
 *.log
 .DS_Store
