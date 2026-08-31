@@ -2,9 +2,14 @@
 
 > **一句結論：** OpenAI 大批買 Mac mini／Studio，主要係畀 computer-use agents 做強化學習環境同軌跡訓練，唔係取代 Nvidia 做大模型預訓練或對外 inference GPU 農場。
 >
-> **簡報（GitHub Pages）：** [https://keithcheungmk.github.io/keith-ops/outputs/openai-mac-mini-studio-purchase/14-briefing.html](https://keithcheungmk.github.io/keith-ops/outputs/openai-mac-mini-studio-purchase/14-briefing.html)
+> **喺 Cursor 讀（撳開 → 右側 Preview）：**
+> 1. 本檔 [`REVIEW.md`](REVIEW.md)
+> 2. 簡報 [`BRIEFING.md`](BRIEFING.md)
+> 3. 決策 [`13-synthesis-brief.md`](13-synthesis-brief.md)
 >
 > **來源數：** 18 · 全文見 `00`–`14`
+>
+> **GitHub Pages HTML：** 而家會 404——repo 未開 Pages，而且未 merge 去 `main`。唔使等 Pages；用上面 Markdown 即可。
 
 ---
 
@@ -52,9 +57,10 @@
 - **Top 建議：** 當環境艦隊；先分清 macOS 需求；預算隔離；唔用營收證 scoop
 - 全文 → [`13-synthesis-brief.md`](13-synthesis-brief.md)
 
-## Stage 11 — HTML 簡報
-- 10 頁繁中簡報；用上面 **GitHub Pages** 連結開（Cursor 撳 `.html` 只見原始碼）
-- 全文 → [`14-briefing.html`](14-briefing.html) · 索引 → [`README.md`](README.md)
+## Stage 11 — 簡報
+- **Cursor：** [`BRIEFING.md`](BRIEFING.md)（右側 Preview）
+- HTML 副本：[`14-briefing.html`](14-briefing.html)（要 Pages；而家未開會 404）
+- 索引 → [`README.md`](README.md)
 
 ## 仍缺證據
 - *The Information* 原文核對、OpenAI 官方確認、env vs colocated 比例、$/task vs x86 VM
