@@ -1,0 +1,10 @@
+---
+description: Use Stanford STORM for detailed analysis of a new topic. Never write the report from a single prompt. Use Cursor LLM only — no OpenAI/Ollama keys.
+alwaysApply: true
+---
+
+When the user asks for detailed / comprehensive / Wikipedia-style analysis of a **new topic**, or mentions STORM / Co-STORM / Stanford STORM, follow `.cursor/skills/storm-analysis/SKILL.md`.
+
+Use **Cursor’s built-in model** plus web search/fetch. Never require OpenAI, Ollama, or other LLM API keys. Never tell the user to configure `.env` for an LLM.
+
+Research with multiple perspectives and retrieval-grounded conversations, then overlay the five-lens contradiction map, synthesis brief, peer review, rewritten brief, HTML slide deck, and `REVIEW.md` stage quick scan. Hand the user **`REVIEW.md` first**, then the GitHub Pages briefing URL, then `13` / `07` for depth. Do not skip retrieval in favour of four ungrounded prompts.
