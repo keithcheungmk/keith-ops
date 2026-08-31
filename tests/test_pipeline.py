@@ -44,6 +44,10 @@ def test_dry_run_pipeline_produces_outline_and_report(tmp_path: Path) -> None:
     assert "Method" in result.outline.to_markdown()
     assert result.article
     assert "STORM" in result.polished_article
+    assert result.lens_scan
+    assert result.contradiction_map
+    assert result.synthesis_brief
+    assert result.peer_review
 
     write_artifacts(result, tmp_path)
     expected = [
@@ -56,6 +60,10 @@ def test_dry_run_pipeline_produces_outline_and_report(tmp_path: Path) -> None:
         "06-article.md",
         "07-report.md",
         "08-references.md",
+        "09-five-lenses.md",
+        "10-contradiction-map.md",
+        "11-synthesis-brief.md",
+        "12-peer-review.md",
     ]
     for name in expected:
         path = tmp_path / name

@@ -44,6 +44,8 @@ python -m storm_agent analyze "Stanford STORM" --dry-run
 
 之後喺 Cursor 講「用 STORM 分析 XXX」或者「詳細分析一個新 topic」，agent 應該跟 `.cursor/skills/storm-analysis/SKILL.md`，產出寫入 `outputs/<slug>/`。
 
+混成流程：論文 STORM 負責有引用嘅檢索同長文；影片嗰套五鏡／矛盾地圖／簡報／同行評審疊喺證據上面（`09`–`12`）。對照見 [`docs/four-prompt-vs-storm.md`](four-prompt-vs-storm.md)。四提示詞版本**唔等於** NAACL 原版，唔可以跳過上網。
+
 ## 已知限制（論文編輯回饋）
 
 STORM 係 **pre-writing** 工具，唔係出版級 Wikipedia：

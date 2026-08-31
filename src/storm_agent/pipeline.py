@@ -264,6 +264,33 @@ def polish_article(article: str, lm: LanguageModel) -> str:
     return polished
 
 
+def _evidence_pack(
+    conversations: list[Conversation], sources: list[Source], article: str
+) -> str:
+    conv = format_full_conversations(conversations)
+    refs = "\n".join(
+        f"[{source.index}] {source.title} ({source.url})" for source in sources[:40]
+    )
+    body = article[:6000]
+    text = f"{conv}\n\nSources:\n{refs}\n\nDraft:\n{body}"
+    return text[:18000]
+
+
+def critique(
+    topic: str,
+    conversations: list[Conversation],
+    sources: list[Source],
+    article: str,
+    lm: LanguageModel,
+) -> tuple[str, str, str, str]:
+    evidence = _evidence_pack(conversations, sources, article)
+    lens_scan = lm.five_lens_scan(topic, evidence).strip()
+    contradiction_map = lm.contradiction_map(topic, lens_scan, evidence).strip()
+    synthesis_brief = lm.synthesis_brief(topic, contradiction_map, lens_scan).strip()
+    peer_review = lm.peer_review(topic, synthesis_brief, contradiction_map).strip()
+    return lens_scan, contradiction_map, synthesis_brief, peer_review
+
+
 class StormRunner:
     def __init__(
         self,
@@ -293,6 +320,10 @@ class StormRunner:
         outline = prior.outline if prior else Outline()
         article = prior.article if prior else ""
         polished = prior.polished_article if prior else ""
+        lens_scan = prior.lens_scan if prior else ""
+        contradiction_map = prior.contradiction_map if prior else ""
+        synthesis_brief = prior.synthesis_brief if prior else ""
+        peer_review = prior.peer_review if prior else ""
 
         if do_research:
             related, perspectives, conversations = research(
@@ -311,6 +342,11 @@ class StormRunner:
         elif article:
             polished = article
 
+        if do_research or do_generate_article:
+            lens_scan, contradiction_map, synthesis_brief, peer_review = critique(
+                topic, conversations, sources, polished or article, self.lm
+            )
+
         return StormResult(
             topic=topic,
             related_articles=related,
@@ -321,4 +357,8 @@ class StormRunner:
             outline=outline,
             article=article,
             polished_article=polished,
+            lens_scan=lens_scan,
+            contradiction_map=contradiction_map,
+            synthesis_brief=synthesis_brief,
+            peer_review=peer_review,
         )

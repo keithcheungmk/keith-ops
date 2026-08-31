@@ -33,6 +33,14 @@ class LanguageModel(Protocol):
 
     def lead_section(self, article: str) -> str: ...
 
+    def five_lens_scan(self, topic: str, evidence: str) -> str: ...
+
+    def contradiction_map(self, topic: str, lens_scan: str, evidence: str) -> str: ...
+
+    def synthesis_brief(self, topic: str, contradiction_map: str, lens_scan: str) -> str: ...
+
+    def peer_review(self, topic: str, synthesis_brief: str, contradiction_map: str) -> str: ...
+
 
 class BaseLM:
     def complete(self, prompt: str, *, fast: bool = False) -> str:
@@ -86,6 +94,36 @@ class BaseLM:
 
     def lead_section(self, article: str) -> str:
         return self.complete(prompts.LEAD_SECTION.format(article=article))
+
+    def five_lens_scan(self, topic: str, evidence: str) -> str:
+        return self.complete(
+            prompts.FIVE_LENS_SCAN.format(topic=topic, evidence=evidence)
+        )
+
+    def contradiction_map(self, topic: str, lens_scan: str, evidence: str) -> str:
+        return self.complete(
+            prompts.CONTRADICTION_MAP.format(
+                topic=topic, lens_scan=lens_scan, evidence=evidence
+            )
+        )
+
+    def synthesis_brief(self, topic: str, contradiction_map: str, lens_scan: str) -> str:
+        return self.complete(
+            prompts.SYNTHESIS_BRIEF.format(
+                topic=topic,
+                contradiction_map=contradiction_map,
+                lens_scan=lens_scan,
+            )
+        )
+
+    def peer_review(self, topic: str, synthesis_brief: str, contradiction_map: str) -> str:
+        return self.complete(
+            prompts.PEER_REVIEW.format(
+                topic=topic,
+                synthesis_brief=synthesis_brief,
+                contradiction_map=contradiction_map,
+            )
+        )
 
 
 class OpenAICompatibleLM(BaseLM):
@@ -202,6 +240,32 @@ class DryRunLM(BaseLM):
                 "STORM is a Stanford NLP method for researching a topic and writing a "
                 "Wikipedia-like article from scratch by combining retrieval with "
                 "multi-perspective question asking."
+            )
+        if prompt.startswith("You are doing a five-lens scan"):
+            return (
+                "Practitioner: operators skip unused retrieval stages when cost matters.\n"
+                "Scholar: NAACL 2024 found better organization than outline-driven RAG [1].\n"
+                "Skeptic: Wikipedia-style output is still not publication-ready.\n"
+                "Economist: cheaper models for conversation, stronger models for writing.\n"
+                "Historian: pre-writing research is an old composition-studies idea."
+            )
+        if prompt.startswith("Map contradictions from the five-lens scan"):
+            return (
+                "Conflict: Scholar cites organization gains vs Skeptic on publication quality "
+                "(high impact). Overlap: retrieval must precede writing. Blind spot: cost.\n"
+                "Resolving question: which claims are citation-grounded?"
+            )
+        if prompt.startswith("Write a CEO-level research brief"):
+            return (
+                "Summary: STORM improves outline research by multi-perspective retrieval; "
+                "it does not guarantee a finished encyclopedia page.\n"
+                "Recommendation: keep citations and a contradiction map."
+            )
+        if prompt.startswith("Peer-review the synthesis"):
+            return (
+                "Weakest link: 'PhD-level in minutes' is marketing, not the paper.\n"
+                "Missing sixth angle: the human editor who still has to check sources.\n"
+                "Grade: B."
             )
         return "OK"
 

@@ -97,4 +97,8 @@ class StormResult:
     outline: Outline
     article: str
     polished_article: str
+    lens_scan: str = ""
+    contradiction_map: str = ""
+    synthesis_brief: str = ""
+    peer_review: str = ""
     extras: dict[str, Any] = field(default_factory=dict)

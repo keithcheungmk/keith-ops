@@ -72,6 +72,36 @@ For each top-level section, retrieve the most relevant collected snippets (secti
 
 Save `06-article.md`, `07-report.md`, `08-references.md`.
 
+## Stage 6 — Five-lens scan (Nav overlay, evidence-only)
+
+After retrieval exists, overlay five **structural** lenses on the gathered evidence. Do not replace domain personas. Do not invent sources.
+
+1. Practitioner — day-to-day constraints academics skip
+2. Scholar — what methods/papers actually say
+3. Skeptic — strongest case against the mainstream recommendation
+4. Economist — who benefits from the current narrative or market
+5. Historian — earlier episodes of the same pattern
+
+Save `09-five-lenses.md`.
+
+## Stage 7 — Contradiction map
+
+Let the lenses collide. Overlap = robust. Gaps nobody mentioned = blind spots. For each conflict: A vs B, why both partly right, decision impact high/medium/low. Name the one question that would resolve the biggest contradiction.
+
+Save `10-contradiction-map.md`.
+
+## Stage 8 — Synthesis brief
+
+CEO-level brief: 3-sentence summary, what consensus gets right/misses, five findings with 1–10 confidence, one hidden connection, practical recommendation. Do not flatten contradictions.
+
+Save `11-synthesis-brief.md`. This is the user-facing decision artifact; `07-report.md` remains the long cited article.
+
+## Stage 9 — Peer review
+
+Harsh self-review: overconfident scores, weakest claim, over-represented lens, missing sixth angle, grade plus one rewrite instruction.
+
+Save `12-peer-review.md`.
+
 ## Output contract
 
 ```
@@ -85,9 +115,15 @@ outputs/<slug>/
   06-article.md
   07-report.md
   08-references.md
+  09-five-lenses.md
+  10-contradiction-map.md
+  11-synthesis-brief.md
+  12-peer-review.md
 ```
 
-Final user-facing answer: a short recap of perspectives used, source count, outline headings, and a pointer to `07-report.md`. Do not claim publication-ready Wikipedia quality; STORM is a pre-writing aid.
+Final user-facing answer: recap of lenses, the biggest contradiction, source count, pointer to `11-synthesis-brief.md` (decision) and `07-report.md` (long cited article). Do not claim publication-ready Wikipedia quality or “PhD in minutes.” Academic STORM is a pre-writing aid; the four-prompt overlay is a thinking aid on top of retrieved evidence.
+
+See `docs/four-prompt-vs-storm.md`.
 
 ## Co-STORM (optional, if the user wants to steer)
 

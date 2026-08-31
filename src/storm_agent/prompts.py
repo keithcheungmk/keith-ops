@@ -123,3 +123,82 @@ Article:
 
 Lead section:
 """
+
+FIVE_LENS_SCAN = """You are doing a five-lens scan of an already-researched topic. Use ONLY the gathered evidence. Do not invent sources. If a lens lacks evidence, say so.
+
+Topic: {topic}
+
+Gathered evidence (conversations, sources, draft article):
+{evidence}
+
+Answer as five experts. Each must disagree where the evidence supports it. Do not smooth contradictions.
+For each lens give: core position, strongest cited evidence, one thing only this lens would notice.
+
+1. Practitioner — day-to-day constraints academics skip
+2. Scholar — what peer-reviewed or official methods actually say
+3. Skeptic — strongest case against the mainstream recommendation
+4. Economist — who benefits from the current narrative or equipment market
+5. Historian — earlier episodes of the same pattern
+
+Five-lens scan:
+"""
+
+CONTRADICTION_MAP = """Map contradictions from the five-lens scan and the gathered evidence. Do not invent new facts.
+
+Topic: {topic}
+
+Five-lens scan:
+{lens_scan}
+
+Evidence:
+{evidence}
+
+For each contradiction:
+- Claim A vs Claim B (name the lenses)
+- Why both could be partly right
+- Decision impact: high / medium / low
+Then list: overlap (all or most lenses agree) = robust; gaps (nobody covered this) = blind spots.
+Name the one question that would resolve the biggest contradiction.
+
+Contradiction map:
+"""
+
+SYNTHESIS_BRIEF = """Write a CEO-level research brief. Do not flatten contradictions. Use only the evidence.
+
+Topic: {topic}
+
+Contradiction map:
+{contradiction_map}
+
+Five-lens scan:
+{lens_scan}
+
+Structure:
+1. Executive summary (3 sentences max)
+2. What the consensus gets right
+3. What the consensus misses
+4. Five findings ranked by reliability, with a 1-10 confidence score each
+5. One hidden connection across lenses
+6. Practical recommendation
+
+Synthesis brief:
+"""
+
+PEER_REVIEW = """Peer-review the synthesis as a harsh reviewer who has read all lenses and sources.
+
+Topic: {topic}
+
+Synthesis brief:
+{synthesis_brief}
+
+Contradiction map:
+{contradiction_map}
+
+1. CONFIDENCE: which scores are too high?
+2. WEAKEST LINK: the claim you are least confident in, and what evidence would fix it
+3. BIAS CHECK: which lens was over-represented?
+4. MISSING SIXTH ANGLE: a perspective that would change conclusions
+5. OVERALL GRADE and one rewrite instruction (do not rewrite the whole brief)
+
+Peer review:
+"""
