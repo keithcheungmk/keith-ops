@@ -4,6 +4,7 @@ This repository is `keith-ops`. For **detailed analysis of a new topic**, use th
 
 - Skill: `.cursor/skills/storm-analysis/SKILL.md`
 - Method notes: `docs/storm.md`
-- Local runner: `python -m storm_agent analyze "TOPIC"`
 
-Do not answer a deep-research request with a single ungrounded essay. Run retrieval-grounded STORM first, then the five-lens contradiction map, draft brief, peer review, rewritten brief (`13-synthesis-brief.md`), HTML slides (`14-briefing.html` via GitHub Pages), and stage quick scan (`REVIEW.md`). Point humans to **`REVIEW.md` first**. See `docs/four-prompt-vs-storm.md`.
+**LLM:** Use **Cursor’s built-in model** only. Do **not** ask the user for `OPENAI_API_KEY`, Ollama, or any external LLM endpoint. Do **not** run `python -m storm_agent analyze` without `--dry-run` for real research — that CLI is an offline skeleton for CI.
+
+Execute STORM stages yourself with web search / fetch tools, write artifacts under `outputs/<topic-slug>/`, then point the human to **`REVIEW.md` first**. See `docs/four-prompt-vs-storm.md`.

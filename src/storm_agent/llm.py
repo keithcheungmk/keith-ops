@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
-import urllib.error
-import urllib.request
 from typing import Protocol
 
 from storm_agent import prompts
@@ -211,49 +208,8 @@ class BaseLM:
         )
 
 
-class OpenAICompatibleLM(BaseLM):
-    def __init__(self, config: StormConfig, api_key: str | None = None) -> None:
-        self.config = config
-        self.api_key = api_key or os.getenv("OPENAI_API_KEY", "").strip()
-        if not self.api_key:
-            raise RuntimeError(
-                "OPENAI_API_KEY is not set. Export a key or run with --dry-run."
-            )
-        self.base_url = (
-            os.getenv("OPENAI_BASE_URL", config.openai_base_url).rstrip("/")
-        )
-
-    def complete(self, prompt: str, *, fast: bool = False) -> str:
-        model = self.config.fast_model if fast else self.config.model
-        payload = {
-            "model": model,
-            "temperature": 1.0,
-            "top_p": 0.9,
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        body = json.dumps(payload).encode("utf-8")
-        request = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=body,
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=120) as response:
-                data = json.loads(response.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="ignore")
-            raise RuntimeError(f"LLM HTTP {exc.code}: {detail}") from exc
-        choices = data.get("choices") or []
-        if not choices:
-            raise RuntimeError(f"LLM returned no choices: {data}")
-        return (choices[0].get("message") or {}).get("content") or ""
-
-
 class DryRunLM(BaseLM):
-    """Deterministic stand-in so the pipeline can be tested without API keys."""
+    """Deterministic stand-in so CI can test the pipeline shape without any LLM API."""
 
     def complete(self, prompt: str, *, fast: bool = False) -> str:
         del fast
@@ -421,7 +377,20 @@ class DryRunLM(BaseLM):
         return "OK"
 
 
+CURSOR_LLM_MESSAGE = """\
+This CLI does not call OpenAI, Ollama, or any external LLM API.
+
+Real STORM research runs inside Cursor: open this repo and ask the agent
+\"用 STORM 詳細分析：<topic>\" (or \"Use STORM to analyse: <topic>\").
+The agent uses Cursor's built-in model plus web search — no API keys.
+
+To exercise the offline pipeline skeleton only:
+  python3 -m storm_agent analyze \"TOPIC\" --dry-run
+"""
+
+
 def build_lm(config: StormConfig, *, dry_run: bool) -> LanguageModel:
+    del config
     if dry_run:
         return DryRunLM()
-    return OpenAICompatibleLM(config)
+    raise RuntimeError(CURSOR_LLM_MESSAGE.strip())

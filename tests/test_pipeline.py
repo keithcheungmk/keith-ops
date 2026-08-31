@@ -101,3 +101,15 @@ def test_cli_dry_run(tmp_path: Path, monkeypatch) -> None:
     readme = (tmp_path / "out" / "README.md").read_text(encoding="utf-8")
     assert "REVIEW.md" in readme
     assert "14-briefing.html" in readme
+
+
+def test_cli_without_dry_run_redirects_to_cursor(tmp_path: Path, monkeypatch, capsys) -> None:
+    from storm_agent.cli import main
+
+    monkeypatch.chdir(tmp_path)
+    code = main(["analyze", "Some topic", "-o", str(tmp_path / "out")])
+    assert code == 2
+    out = capsys.readouterr().out
+    assert "Cursor" in out
+    assert "OpenAI" in out or "Ollama" in out
+    assert not (tmp_path / "out").exists()

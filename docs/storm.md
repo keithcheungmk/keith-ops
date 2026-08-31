@@ -22,29 +22,17 @@ STORM 全名係 **Synthesis of Topic Outlines through Retrieval and Multi-perspe
 2. 每個視角同一位「有檢索嘅專家」模擬多輪對話。
 3. 用對話紀錄 refining 大綱，然後先按 section 寫、再加 lead、去重、引用。
 
-呢個 repo 嘅 `storm-agent` 跟呢個流程，但唔綁死官方 `knowledge-storm` / DSPy，方便喺 ops 環境用 OpenAI-compatible API + Wikipedia / DuckDuckGo（或 Tavily / Brave / Serper）。
+## 點樣跑（只用 Cursor 內建 LLM）
 
-## 本機執行
+**唔需要** OpenAI key、Ollama、或其他 LLM API。
 
-```bash
-python -m pip install -e ".[dev]"
-cp .env.example .env   # 填 OPENAI_API_KEY
-python -m storm_agent analyze "AlphaFold 3" -o outputs/alphafold-3
-```
+1. Cursor 開 `keith-ops`
+2. 新 agent / 新 chat（新 topic 建議新對話）
+3. 講：「用 STORM 詳細分析：〈題目〉」
 
-無 API key 可以跑 pipeline 結構：
+Agent 跟 [`.cursor/skills/storm-analysis/SKILL.md`](../.cursor/skills/storm-analysis/SKILL.md)，用 **Cursor 提供嘅模型** + 內建 web search／fetch，產出寫入 `outputs/<slug>/`。
 
-```bash
-python -m storm_agent analyze "Stanford STORM" --dry-run
-```
-
-可選環境變數見 `.env.example`。`--strict-wiki-sources` 會跟官方 perennial sources，連 Wikipedia / arXiv 都過濾。
-
-## Cursor agent
-
-之後喺 Cursor 講「用 STORM 分析 XXX」或者「詳細分析一個新 topic」，agent 應該跟 `.cursor/skills/storm-analysis/SKILL.md`，產出寫入 `outputs/<slug>/`。
-
-混成流程：論文 STORM 負責有引用嘅檢索同長文；影片嗰套五鏡／矛盾地圖／簡報草稿／同行評審／**改寫簡報**疊喺證據上面（`09`–`13`），再出 **`REVIEW.md` 快閱**同 **`14-briefing.html` 簡報**（GitHub Pages 開）。對照見 [`docs/four-prompt-vs-storm.md`](four-prompt-vs-storm.md)。
+混成流程：論文 STORM 負責有引用嘅檢索同長文；五鏡／矛盾地圖／簡報草稿／同行評審／改寫簡報疊喺證據上面，再出 **`REVIEW.md` 快閱**同 **`14-briefing.html`**。對照見 [`docs/four-prompt-vs-storm.md`](four-prompt-vs-storm.md)。
 
 ### 點樣睇交付
 
@@ -52,7 +40,17 @@ python -m storm_agent analyze "Stanford STORM" --dry-run
 2. **GitHub Pages 簡報** — `https://keithcheungmk.github.io/keith-ops/outputs/<slug>/14-briefing.html`（merge 去 `main` 後；repo Settings → Pages → GitHub Actions）
 3. **`13` / `07`** — 決策全文同有引用長文
 
-Cursor 撳 `.html` **只會見原始碼**。本機可用 **Simple Browser: Show**（命令面板）預覽 `file://`，或 Chrome「打開檔案」。Canva 可選：人手把 `REVIEW.md` / `13` 貼去 Canva 做對外匯報，pipeline 唔自動生成。
+Cursor 撳 `.html` **只會見原始碼**。本機可用 **Simple Browser: Show** 或 Chrome「打開檔案」。Canva 可選人手美化，唔係 pipeline 必做。
+
+## Python CLI（只測骨架，唔做真研究）
+
+```bash
+python3 -m pip install -e ".[dev]"
+python3 -m storm_agent analyze "Stanford STORM" --dry-run
+python3 -m pytest
+```
+
+`--dry-run` 用假 LLM 檢查產物檔名。唔帶 `--dry-run` 會拒絕執行並提示去 Cursor。**唔支援**接 OpenAI／Ollama。
 
 ## 已知限制（論文編輯回饋）
 

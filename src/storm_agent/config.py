@@ -18,9 +18,6 @@ class StormConfig:
     max_search_queries_per_turn: int = 3
     search_top_k: int = 5
     max_thread_num: int = 4
-    model: str = "gpt-4o"
-    fast_model: str = "gpt-4o-mini"
-    openai_base_url: str = "https://api.openai.com/v1"
     strict_wiki_sources: bool = False
     pages_base_url: str = "https://keithcheungmk.github.io/keith-ops"
     offline: bool = False

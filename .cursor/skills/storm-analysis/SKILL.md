@@ -11,14 +11,14 @@ Official system: https://storm-project.stanford.edu/research/storm/
 Paper: https://aclanthology.org/2024.naacl-long.347/
 Code: https://github.com/stanford-oval/storm
 
-This repository also has a local runner:
+This repository runs STORM **inside Cursor** (built-in LLM + web tools). Do **not** ask for OpenAI, Ollama, or any LLM API key. Do **not** prefer `python -m storm_agent analyze` for real research — that CLI is `--dry-run` only (CI / layout check).
 
 ```bash
-python -m storm_agent analyze "TOPIC" --dry-run
-python -m storm_agent analyze "TOPIC" -o outputs/topic-slug
+# Offline skeleton only (fake LLM):
+python3 -m storm_agent analyze "TOPIC" --dry-run
 ```
 
-Prefer the local runner when `OPENAI_API_KEY` is available. Otherwise execute the stages below with web search / fetch tools.
+Execute the stages below yourself with web search / fetch. Write artifacts under `outputs/<topic-slug>/`.
 
 ## Non-negotiable rules
 
@@ -28,6 +28,7 @@ Prefer the local runner when `OPENAI_API_KEY` is available. Otherwise execute th
 4. Always include the default perspective: **Basic fact writer focusing on broadly covering the basic facts about the topic.**
 5. Ask **one** question per conversation turn. Stop a perspective if the writer would say `Thank you so much for your help!`.
 6. Write artifacts under `outputs/<topic-slug>/` using the filenames below. Do not leave the only copy in chat.
+7. Never instruct the user to install Ollama or set `OPENAI_API_KEY` for this workflow.
 
 ## Stage 1 — Survey related articles
 

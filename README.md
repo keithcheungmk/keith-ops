@@ -4,32 +4,33 @@ Operations and infrastructure automation repository.
 
 ## Stanford STORM research agent
 
-呢個 repo 內建一個跟 Stanford **STORM**（Synthesis of Topic Outlines through Retrieval and Multi-perspective Question Asking）流程嘅主題分析 agent。唔好用一條 prompt 直接寫長文：先多視角提問同檢索，再合成大綱，最後先寫有引用嘅報告。
+呢個 repo 內建 Stanford **STORM**（Synthesis of Topic Outlines through Retrieval and Multi-perspective Question Asking）流程。**唔需要 OpenAI / Ollama / 任何 LLM API key**——真實研究用 **Cursor 內建模型**，跟 [`.cursor/skills/storm-analysis/SKILL.md`](.cursor/skills/storm-analysis/SKILL.md)。
+
+### 點樣用（主路徑）
+
+1. 用 Cursor 開呢個 `keith-ops` repo  
+2. 開 **新 agent / 新 chat**（新 topic 建議新對話）  
+3. 講：
+
+> 用 STORM 詳細分析：〈你的題目〉
+
+Agent 會上網檢索、多視角對話、寫 `outputs/<slug>/`。**唔使填 `.env`。**
+
+交付先睇：`outputs/<slug>/REVIEW.md`  
+簡報：GitHub Pages（merge `main` 後）或本機開 `14-briefing.html`
 
 詳細方法：[`docs/storm.md`](docs/storm.md)
 
-### 快速開始
+### 本機 Python（只測 pipeline 骨架）
 
 ```bash
-python -m pip install -e ".[dev]"
-python -m storm_agent analyze "Your topic" --dry-run
+python3 -m pip install -e ".[dev]"
+python3 -m storm_agent analyze "Your topic" --dry-run
+python3 -m pytest
 ```
 
-真實研究需要 OpenAI-compatible key（見 `.env.example`）：
+`--dry-run` 用假 LLM，**唔會**做真研究。唔帶 `--dry-run` 會提示你去 Cursor 跑。
 
-```bash
-python -m storm_agent analyze "Your topic" -o outputs/your-topic
-```
+### 例子
 
-測試：
-
-```bash
-python -m pip install -e ".[dev]"
-python -m pytest
-```
-
-### Cursor
-
-Ask the agent to analyse a new topic in detail, or name STORM. It should follow `.cursor/skills/storm-analysis/SKILL.md` and write artifacts under `outputs/<topic-slug>/`.
-
-**Read `REVIEW.md` first** for a stage-by-stage quick scan. Slide deck: [GitHub Pages](https://keithcheungmk.github.io/keith-ops/outputs/cooking-fume-sensor-complaint/14-briefing.html) (after merge to `main`).
+油煙案快閱：[`outputs/cooking-fume-sensor-complaint/REVIEW.md`](outputs/cooking-fume-sensor-complaint/REVIEW.md)
