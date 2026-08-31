@@ -233,3 +233,54 @@ Output exactly:
 
 Rewritten brief:
 """
+
+BRIEFING_SLIDES = """Turn the rewritten synthesis brief into presentation slides. This is the human-facing deliverable. Do not invent sources. Do not dump the brief as walls of text. One idea per slide. Prefer Traditional Chinese if the brief is in Chinese; otherwise match the brief language.
+
+Topic: {topic}
+
+Rewritten brief:
+{synthesis_brief}
+
+Contradiction map:
+{contradiction_map}
+
+Five-lens scan:
+{lens_scan}
+
+Return ONLY a JSON object (no markdown fence) with this shape:
+{{
+  "headline": "one-sentence conclusion for the README",
+  "slides": [
+    {{
+      "layout": "title | bullets | split | table | cards",
+      "kicker": "short eyebrow",
+      "title": "slide title",
+      "subtitle": "title slides only: the one-line finding",
+      "bullets": ["short lines"],
+      "highlight": "optional pull-quote on a bullets slide",
+      "left_title": "split only",
+      "left": ["..."],
+      "right_title": "split only",
+      "right": ["..."],
+      "headers": ["table only"],
+      "rows": [["table", "cells"]],
+      "cards": [{{"label": "lens", "text": "one sentence"}}],
+      "footnote": "citations like [1][3] or a caveat"
+    }}
+  ]
+}}
+
+Required slides (8–12 total):
+1. Title: topic + one-line finding
+2. The problem split (measure vs decide, or the equivalent fork)
+3. The strongest jurisdiction / legal finding
+4. The main instrument limit (what sensors can and cannot do)
+5. Five-lens recap as cards (one sentence each)
+6. Biggest contradiction + the question that would resolve it
+7. Five findings as a table with confidence scores
+8. What peer review changed
+9. Practical recommendations (short bullets)
+10. Missing evidence + where to audit (13-synthesis-brief, 07-report)
+
+Keep bullets under 20 words. Keep citations as [n]. JSON only.
+"""

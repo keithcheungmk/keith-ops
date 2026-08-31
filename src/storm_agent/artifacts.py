@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from storm_agent.briefing import readme_markdown
 from storm_agent.models import StormResult
 
 
@@ -107,5 +108,16 @@ def write_artifacts(result: StormResult, output_dir: Path) -> Path:
     )
     (output_dir / "13-synthesis-brief.md").write_text(
         (result.synthesis_brief or "_empty_") + "\n", encoding="utf-8"
+    )
+    (output_dir / "14-briefing.html").write_text(
+        result.briefing_html or "_empty_\n", encoding="utf-8"
+    )
+    (output_dir / "README.md").write_text(
+        readme_markdown(
+            result.topic,
+            headline=result.briefing_headline,
+            slide_titles=result.briefing_slide_titles,
+        ),
+        encoding="utf-8",
     )
     return output_dir

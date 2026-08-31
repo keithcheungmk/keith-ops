@@ -51,9 +51,14 @@ def test_dry_run_pipeline_produces_outline_and_report(tmp_path: Path) -> None:
     assert result.peer_review
     assert result.synthesis_brief != result.synthesis_brief_draft
     assert "What changed" in result.synthesis_brief
+    assert result.briefing_html
+    assert '<section class="slide' in result.briefing_html
+    assert "What changed" in result.briefing_html
+    assert result.briefing_headline
 
     write_artifacts(result, tmp_path)
     expected = [
+        "README.md",
         "00-topic.md",
         "01-related-articles.md",
         "02-perspectives.md",
@@ -68,6 +73,7 @@ def test_dry_run_pipeline_produces_outline_and_report(tmp_path: Path) -> None:
         "11-synthesis-brief-draft.md",
         "12-peer-review.md",
         "13-synthesis-brief.md",
+        "14-briefing.html",
     ]
     for name in expected:
         path = tmp_path / name
@@ -84,3 +90,7 @@ def test_cli_dry_run(tmp_path: Path, monkeypatch) -> None:
     assert (tmp_path / "out" / "13-synthesis-brief.md").is_file()
     brief = (tmp_path / "out" / "13-synthesis-brief.md").read_text(encoding="utf-8")
     assert "What changed" in brief
+    html = (tmp_path / "out" / "14-briefing.html").read_text(encoding="utf-8")
+    assert '<section class="slide' in html
+    readme = (tmp_path / "out" / "README.md").read_text(encoding="utf-8")
+    assert "14-briefing.html" in readme

@@ -106,12 +106,22 @@ Save `12-peer-review.md`.
 
 Apply every review finding. Do not invent sources: if evidence is missing, lower the score and name the gap. Output `## What changed` then the revised six-part brief.
 
-Save `13-synthesis-brief.md`. This is the user-facing decision artifact; `07-report.md` remains the long cited article.
+Save `13-synthesis-brief.md`. This is the written decision brief, **not** the thing you hand the user first.
+
+## Stage 11 — HTML briefing deck (the human deliverable)
+
+Turn the rewritten brief into a short slide deck. One idea per slide. Do not dump Markdown. Do not invent sources.
+
+Save `14-briefing.html` (open in a browser: arrow keys / click to advance; print to PDF) and `README.md` whose first line tells the user to open the HTML.
+
+This is the **user-facing deliverable**. `00`–`13` are working papers.
 
 ## Output contract
 
 ```
 outputs/<slug>/
+  README.md                  ← tell the human to open the HTML first
+  14-briefing.html           ← decision slides (open in a browser)
   00-topic.md
   01-related-articles.md
   02-perspectives.md
@@ -128,7 +138,7 @@ outputs/<slug>/
   13-synthesis-brief.md
 ```
 
-Final user-facing answer: recap of lenses, the biggest contradiction, source count, pointer to `13-synthesis-brief.md` (revised decision brief) and `07-report.md` (long cited article). Mention what the peer review forced to change. Do not claim publication-ready Wikipedia quality or “PhD in minutes.” Academic STORM is a pre-writing aid; the four-prompt overlay is a thinking aid on top of retrieved evidence.
+Final user-facing answer: **point to `14-briefing.html` first**, then the biggest contradiction, source count, what peer review forced to change, and pointers to `13-synthesis-brief.md` (written brief) and `07-report.md` (long cited article). Do not claim publication-ready Wikipedia quality or “PhD in minutes.” Academic STORM is a pre-writing aid; the four-prompt overlay is a thinking aid on top of retrieved evidence.
 
 See `docs/four-prompt-vs-storm.md`.
 

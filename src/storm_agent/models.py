@@ -102,4 +102,7 @@ class StormResult:
     synthesis_brief_draft: str = ""
     peer_review: str = ""
     synthesis_brief: str = ""
+    briefing_html: str = ""
+    briefing_headline: str = ""
+    briefing_slide_titles: list[str] = field(default_factory=list)
     extras: dict[str, Any] = field(default_factory=dict)

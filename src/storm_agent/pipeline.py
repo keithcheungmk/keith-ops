@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
+from storm_agent.briefing import (
+    fallback_slides,
+    parse_briefing_payload,
+    render_html,
+)
 from storm_agent.config import StormConfig
 from storm_agent.llm import LanguageModel
 from storm_agent.models import (
@@ -276,20 +281,51 @@ def _evidence_pack(
     return text[:18000]
 
 
+def build_briefing(
+    topic: str,
+    synthesis_brief: str,
+    contradiction_map: str,
+    lens_scan: str,
+    lm: LanguageModel,
+) -> tuple[str, str, list[str]]:
+    raw = lm.briefing_slides(
+        topic, synthesis_brief, contradiction_map, lens_scan
+    ).strip()
+    headline, slides = parse_briefing_payload(raw)
+    if not slides:
+        slides = fallback_slides(topic, synthesis_brief)
+    if not headline:
+        headline = slides[0].subtitle or slides[0].title
+    html = render_html(topic, slides, headline=headline)
+    return headline, html, [slide.title for slide in slides]
+
+
 def critique(
     topic: str,
     conversations: list[Conversation],
     sources: list[Source],
     article: str,
     lm: LanguageModel,
-) -> tuple[str, str, str, str, str]:
+) -> tuple[str, str, str, str, str, str, str, list[str]]:
     evidence = _evidence_pack(conversations, sources, article)
     lens_scan = lm.five_lens_scan(topic, evidence).strip()
     contradiction_map = lm.contradiction_map(topic, lens_scan, evidence).strip()
     draft = lm.synthesis_brief(topic, contradiction_map, lens_scan).strip()
     peer_review = lm.peer_review(topic, draft, contradiction_map).strip()
     revised = lm.rewrite_brief(topic, draft, peer_review, contradiction_map).strip()
-    return lens_scan, contradiction_map, draft, peer_review, revised
+    headline, briefing_html, slide_titles = build_briefing(
+        topic, revised, contradiction_map, lens_scan, lm
+    )
+    return (
+        lens_scan,
+        contradiction_map,
+        draft,
+        peer_review,
+        revised,
+        headline,
+        briefing_html,
+        slide_titles,
+    )
 
 
 class StormRunner:
@@ -326,6 +362,9 @@ class StormRunner:
         synthesis_brief_draft = prior.synthesis_brief_draft if prior else ""
         peer_review = prior.peer_review if prior else ""
         synthesis_brief = prior.synthesis_brief if prior else ""
+        briefing_headline = prior.briefing_headline if prior else ""
+        briefing_html = prior.briefing_html if prior else ""
+        briefing_slide_titles = prior.briefing_slide_titles if prior else []
 
         if do_research:
             related, perspectives, conversations = research(
@@ -351,6 +390,9 @@ class StormRunner:
                 synthesis_brief_draft,
                 peer_review,
                 synthesis_brief,
+                briefing_headline,
+                briefing_html,
+                briefing_slide_titles,
             ) = critique(
                 topic, conversations, sources, polished or article, self.lm
             )
@@ -370,4 +412,7 @@ class StormRunner:
             synthesis_brief_draft=synthesis_brief_draft,
             peer_review=peer_review,
             synthesis_brief=synthesis_brief,
+            briefing_html=briefing_html,
+            briefing_headline=briefing_headline,
+            briefing_slide_titles=briefing_slide_titles,
         )

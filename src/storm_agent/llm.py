@@ -45,6 +45,14 @@ class LanguageModel(Protocol):
         self, topic: str, synthesis_brief: str, peer_review: str, contradiction_map: str
     ) -> str: ...
 
+    def briefing_slides(
+        self,
+        topic: str,
+        synthesis_brief: str,
+        contradiction_map: str,
+        lens_scan: str,
+    ) -> str: ...
+
 
 class BaseLM:
     def complete(self, prompt: str, *, fast: bool = False) -> str:
@@ -138,6 +146,22 @@ class BaseLM:
                 synthesis_brief=synthesis_brief,
                 peer_review=peer_review,
                 contradiction_map=contradiction_map,
+            )
+        )
+
+    def briefing_slides(
+        self,
+        topic: str,
+        synthesis_brief: str,
+        contradiction_map: str,
+        lens_scan: str,
+    ) -> str:
+        return self.complete(
+            prompts.BRIEFING_SLIDES.format(
+                topic=topic,
+                synthesis_brief=synthesis_brief,
+                contradiction_map=contradiction_map,
+                lens_scan=lens_scan,
             )
         )
 
@@ -292,6 +316,50 @@ class DryRunLM(BaseLM):
                 "Summary: STORM improves outline research by multi-perspective retrieval; "
                 "the four-prompt overlay is a thinking aid, not the NAACL engine.\n"
                 "Recommendation: keep citations, a contradiction map, and a rewritten brief."
+            )
+        if prompt.startswith("Turn the rewritten synthesis brief into presentation slides"):
+            return json.dumps(
+                {
+                    "headline": (
+                        "STORM improves outline research by multi-perspective retrieval; "
+                        "the four-prompt overlay is a thinking aid, not the NAACL engine."
+                    ),
+                    "slides": [
+                        {
+                            "layout": "title",
+                            "kicker": "STORM briefing",
+                            "title": "Stanford STORM",
+                            "subtitle": "Retrieval first. The four-prompt overlay thinks about evidence.",
+                        },
+                        {
+                            "layout": "split",
+                            "kicker": "Fork",
+                            "title": "Two different STORMs",
+                            "left_title": "Paper",
+                            "left": ["Perspectives, retrieval, cited article"],
+                            "right_title": "Four prompts",
+                            "right": ["Lenses on evidence already gathered"],
+                        },
+                        {
+                            "layout": "bullets",
+                            "kicker": "Peer review",
+                            "title": "What changed",
+                            "bullets": [
+                                "Dropped the PhD-in-minutes claim",
+                                "Named the missing human editor",
+                            ],
+                        },
+                        {
+                            "layout": "table",
+                            "title": "Findings",
+                            "headers": ["#", "Finding", "Confidence"],
+                            "rows": [
+                                ["1", "Retrieval must precede writing", "9"],
+                                ["2", "Wikipedia-style output is not publication-ready", "8"],
+                            ],
+                        },
+                    ],
+                }
             )
         return "OK"
 

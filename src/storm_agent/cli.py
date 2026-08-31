@@ -120,9 +120,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     write_artifacts(result, output_dir)
     print(f"Wrote STORM artifacts to {output_dir}")
+    print(f"Briefing (open in browser): {output_dir / '14-briefing.html'}")
     print(f"Perspectives: {len(result.perspectives)}")
     print(f"Conversations: {len(result.conversations)}")
     print(f"Sources: {len(result.sources)}")
-    print(f"Report: {output_dir / '07-report.md'}")
     print(f"Brief:  {output_dir / '13-synthesis-brief.md'}")
+    print(f"Report: {output_dir / '07-report.md'}")
     return 0
