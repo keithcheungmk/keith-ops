@@ -1,0 +1,40 @@
+name: record-independent-review
+on:
+  repository_dispatch:
+    types: [independent-review]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: PR head SHA to attach the verdict
+        required: true
+      verdict:
+        description: 通過 or 要改
+        required: true
+        type: choice
+        options: [通過, 要改]
+      note:
+        description: Optional note
+        required: false
+        default: ""
+jobs:
+  record:
+    name: record
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+      statuses: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Write independent-review on the given SHA
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.event.client_payload.sha || inputs.sha }}
+          VERDICT: ${{ github.event.client_payload.verdict || inputs.verdict }}
+          NOTE: ${{ github.event.client_payload.note || inputs.note }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/record_independent_review.py

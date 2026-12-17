@@ -93,7 +93,7 @@ def main() -> int:
     if not pushed:
         print(push.stdout)
         print(push.stderr)
-        print("無法直接推 main（多半是分支保護）。改開 revert PR，不刪資料。")
+        print("無法直接推 main（多半是分支保護）。開 revert PR 並不算自動回退完成。")
         branch = f"gate-revert-{sha[:8]}"
         _git("branch", "-M", branch, check=False)
         branch_push = _git("push", "-u", "origin", f"HEAD:refs/heads/{branch}", check=False)
@@ -110,7 +110,10 @@ def main() -> int:
                     "--title",
                     f"Revert {sha[:8]} (merge-gate rollback)",
                     "--body",
-                    f"main 合併後核對失敗，自動開 PR 回復 `{sha}`。\n\n原因：{reason}\n",
+                    f"main 合併後核對失敗，自動開 PR 回復 `{sha}`。\n\n"
+                    f"原因：{reason}\n\n"
+                    "此 PR 不算回退已完成。交總調度對本 head SHA 寫入 "
+                    "`independent-review`（通過）後走閘門自動合併；不請 Keith 看 PR。\n",
                 ],
                 cwd=ROOT,
                 text=True,
@@ -127,9 +130,15 @@ def main() -> int:
         f"合併後核對失敗，已嘗試回復到合併前的提交。\n"
         f"- 被核對的提交：`{sha}`\n"
         f"- 原因：{reason}\n"
-        f"- revert 推送：{'成功' if pushed else '失敗（已嘗試開 revert PR）'}\n"
-        f"- revert PR：{revert_pr or '無'}\n"
-        f"- 沒有刪除資料。\n"
+        f"- 直接推 main：{'成功（自動回退完成）' if pushed else '失敗'}\n"
+        f"- revert PR：{revert_pr or '無'}"
+        + (
+            "（已開 PR **不算**自動回退完成，交總調度核對該 PR 的 head SHA）"
+            if revert_pr and not pushed
+            else ""
+        )
+        + "\n"
+        f"- 沒有刪除資料。不請 Keith 看 PR。\n"
     )
     if number:
         try:
