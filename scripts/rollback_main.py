@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Revert the commit that landed on main and leave a record on the PR."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", *args],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=check,
+    )
+
+
+def parent_count(sha: str) -> int:
+    out = _git("rev-list", "--parents", "-n", "1", sha).stdout.strip()
+    return max(len(out.split()) - 1, 0)
+
+
+def api(token: str, method: str, path: str, body: dict | None = None):
+    url = f"https://api.github.com{path}"
+    data = None if body is None else json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("Authorization", f"Bearer {token}")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req) as resp:
+            raw = resp.read().decode()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode()
+        raise RuntimeError(f"{method} {path} → {exc.code}: {detail}") from exc
+
+
+def associated_pr(token: str, repo: str, sha: str) -> int | None:
+    try:
+        payload = api(token, "GET", f"/repos/{repo}/commits/{sha}/pulls")
+    except RuntimeError as exc:
+        print(f"找不到關聯 PR：{exc}")
+        return None
+    if isinstance(payload, list) and payload:
+        return payload[0].get("number")
+    return None
+
+
+def main() -> int:
+    token = os.environ.get("GITHUB_TOKEN") or ""
+    repo = os.environ.get("GITHUB_REPOSITORY") or ""
+    sha = os.environ.get("GITHUB_SHA") or _git("rev-parse", "HEAD").stdout.strip()
+    reason = os.environ.get("ROLLBACK_REASON") or "main 合併後核對失敗"
+    if not token or not repo:
+        print("FAIL 缺少 GITHUB_TOKEN 或 GITHUB_REPOSITORY")
+        return 2
+
+    subject = _git("log", "-1", "--format=%s", sha).stdout.strip()
+    if subject.startswith("Revert ") or "gate-revert-" in subject:
+        print("SKIP 已經是回退提交，不再 revert，避免迴圈")
+        return 0
+
+    _git("config", "user.name", "keith-ops-merge-gate")
+    _git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+
+    parents = parent_count(sha)
+    revert_args = ["revert", "--no-edit"]
+    if parents > 1:
+        revert_args.extend(["-m", "1"])
+    revert_args.append(sha)
+    revert = _git(*revert_args, check=False)
+    if revert.returncode != 0:
+        print(revert.stdout)
+        print(revert.stderr)
+        print("FAIL git revert 失敗，沒有推送，沒有刪資料")
+        return 1
+
+    push = _git("push", "origin", "HEAD:main", check=False)
+    pushed = push.returncode == 0
+    revert_pr = None
+    if not pushed:
+        print(push.stdout)
+        print(push.stderr)
+        print("無法直接推 main（多半是分支保護）。改開 revert PR，不刪資料。")
+        branch = f"gate-revert-{sha[:8]}"
+        _git("branch", "-M", branch, check=False)
+        branch_push = _git("push", "-u", "origin", f"HEAD:refs/heads/{branch}", check=False)
+        if branch_push.returncode == 0:
+            created = subprocess.run(
+                [
+                    "gh",
+                    "pr",
+                    "create",
+                    "--base",
+                    "main",
+                    "--head",
+                    branch,
+                    "--title",
+                    f"Revert {sha[:8]} (merge-gate rollback)",
+                    "--body",
+                    f"main 合併後核對失敗，自動開 PR 回復 `{sha}`。\n\n原因：{reason}\n",
+                ],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            revert_pr = (created.stdout or created.stderr or "").strip()
+            print(revert_pr)
+        else:
+            print(branch_push.stderr)
+
+    number = associated_pr(token, repo, sha)
+    body = (
+        f"合併後核對失敗，已嘗試回復到合併前的提交。\n"
+        f"- 被核對的提交：`{sha}`\n"
+        f"- 原因：{reason}\n"
+        f"- revert 推送：{'成功' if pushed else '失敗（已嘗試開 revert PR）'}\n"
+        f"- revert PR：{revert_pr or '無'}\n"
+        f"- 沒有刪除資料。\n"
+    )
+    if number:
+        try:
+            api(
+                token,
+                "POST",
+                f"/repos/{repo}/issues/{number}/comments",
+                {"body": body},
+            )
+        except RuntimeError as exc:
+            print(f"留言失敗：{exc}")
+    print(body)
+    return 0 if pushed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
