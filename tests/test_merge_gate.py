@@ -121,7 +121,11 @@ class EvaluateGate(unittest.TestCase):
         self.assertTrue(
             touches_policy([".github/workflows/record-independent-review.yml"])
         )
+        self.assertTrue(
+            touches_policy([".github/workflows/post-merge-verify.yml"])
+        )
         self.assertFalse(touches_policy(["docs/design/TEMPLATE.md"]))
+        self.assertFalse(touches_policy([".github/workflows/tests.yml"]))
 
 
 if __name__ == "__main__":

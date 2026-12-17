@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import time
+
 BEHIND = "behind"
+CI_CHECK_NAMES = ("tests", "mechanical-check")
 
 
 def is_behind(pr: dict) -> bool:
@@ -22,7 +25,57 @@ def should_update_behind(pr: dict, gate_ok: bool, waiting: bool) -> bool:
     return bool(gate_ok or waiting)
 
 
-def update_if_behind(gh, number: int, sha: str, result: dict, waiting_fn) -> bool:
+def _ci_rank(run: dict) -> tuple[int, int]:
+    """Prefer any completed run over in-progress (waiting-approval synchronize)."""
+    return (1 if run.get("status") == "completed" else 0, run.get("id") or 0)
+
+
+def latest_ci(runs: list[dict], names: tuple[str, ...] = CI_CHECK_NAMES) -> dict:
+    latest: dict[str, dict] = {}
+    for run in runs:
+        name = run.get("name")
+        if name in names and (name not in latest or _ci_rank(run) >= _ci_rank(latest[name])):
+            latest[name] = run
+    return latest
+
+
+def wait_new_head(gh, number: int, old_sha: str, tries: int = 15, sleep_fn=time.sleep) -> dict:
+    fresh: dict = {}
+    for _ in range(tries):
+        fresh = gh.get_pr(number)
+        new = ((fresh.get("head") or {}).get("sha") or "")
+        if new and new != old_sha:
+            return fresh
+        sleep_fn(2)
+    return fresh or gh.get_pr(number)
+
+
+def dispatch_required_checks(gh, pr: dict) -> None:
+    """workflow_dispatch tests and mechanical-check on the PR branch (new SHA).
+
+    GITHUB_TOKEN update-branch does not run pull_request jobs; workflow_dispatch does.
+    Check names stay tests / mechanical-check and attach to the dispatched ref SHA.
+    """
+    branch = (pr.get("head") or {}).get("ref") or ""
+    base_sha = (pr.get("base") or {}).get("sha") or ""
+    if not branch:
+        raise RuntimeError("PR 沒有 head.ref，無法 workflow_dispatch")
+    _dispatch(gh, "tests.yml", branch)
+    inputs = {"base_sha": base_sha} if base_sha else None
+    _dispatch(gh, "mechanical-check.yml", branch, inputs)
+
+
+def _dispatch(gh, workflow: str, ref: str, inputs: dict | None = None) -> None:
+    if hasattr(gh, "dispatch_workflow"):
+        gh.dispatch_workflow(workflow, ref, inputs)
+        return
+    body: dict = {"ref": ref}
+    if inputs:
+        body["inputs"] = {k: str(v) for k, v in inputs.items() if v}
+    gh._request("POST", f"/repos/{gh.repo}/actions/workflows/{workflow}/dispatches", body)
+
+
+def update_if_behind(gh, number: int, sha: str, result: dict, waiting_fn, sleep_fn=time.sleep) -> bool:
     waiting = waiting_fn(result)
     if not (result.get("ok") or waiting):
         return False
@@ -31,25 +84,52 @@ def update_if_behind(gh, number: int, sha: str, result: dict, waiting_fn) -> boo
         return False
     try:
         gh.update_branch(number, sha)
-        gh.create_comment(number, behind_notice(sha, True))
-        print(f"UPDATED #{number} from main; old review {sha[:12]} invalid")
     except RuntimeError as exc:
-        gh.create_comment(number, behind_notice(sha, False, str(exc)))
+        gh.create_comment(number, behind_notice(sha, False, detail=str(exc)))
         print(f"UPDATE FAIL #{number}: {exc}")
+        return True
+    fresh = wait_new_head(gh, number, sha, sleep_fn=sleep_fn)
+    new_sha = (fresh.get("head") or {}).get("sha") or ""
+    detail = ""
+    dispatched = ""
+    if new_sha and new_sha != sha:
+        try:
+            dispatch_required_checks(gh, fresh)
+            dispatched = new_sha
+            print(f"DISPATCH tests+mechanical-check #{number} {new_sha[:12]}")
+        except RuntimeError as exc:
+            detail = str(exc)
+            print(f"DISPATCH FAIL #{number}: {exc}")
+    else:
+        detail = "更新後 head SHA 未變，無法 dispatch 必要檢查"
+        print(f"UPDATE #{number} head SHA 未變")
+    gh.create_comment(number, behind_notice(sha, True, detail=detail, new_sha=dispatched))
+    print(f"UPDATED #{number} from main; old review {sha[:12]} invalid")
     return True
 
 
-def behind_notice(old_sha: str, updated: bool, detail: str = "") -> str:
+def behind_notice(old_sha: str, updated: bool, detail: str = "", new_sha: str = "") -> str:
     short = (old_sha or "")[:12]
-    if updated:
+    if not updated:
+        extra = f"\n```\n{(detail or '未知')[:1500]}\n```" if detail else ""
         return (
-            f"分支落後 main（strict 保護會停在 BEHIND）。已自動更新分支，不請 Keith。\n"
-            f"- 舊 head `{short}` 的獨立審查**不算**。\n"
-            "- 請總調度對**新** head SHA 寫入 `independent-review`（通過）後才可自動合併。"
+            f"分支落後 main，自動更新失敗。交總調度更新分支，不請 Keith 看 PR。\n"
+            f"- 舊 head `{short}` 的獨立審查在更新後不算。"
+            f"{extra}"
         )
-    extra = f"\n```\n{(detail or '未知')[:1500]}\n```" if detail else ""
+    new = (new_sha or "")[:12]
+    if new:
+        extra = (
+            f"- 已對新 head `{new}` 用 workflow_dispatch 啟動 `tests`、`mechanical-check`"
+            "（GITHUB_TOKEN 的 synchronize 不會跑完這些檢查）。\n"
+        )
+    else:
+        extra = f"- 未能在新 head 啟動必要檢查。交總調度，不請 Keith。\n"
+        if detail:
+            extra += f"```\n{detail[:1500]}\n```\n"
     return (
-        f"分支落後 main，自動更新失敗。交總調度更新分支，不請 Keith 看 PR。\n"
-        f"- 舊 head `{short}` 的獨立審查在更新後不算。"
+        f"分支落後 main（strict 保護會停在 BEHIND）。已自動更新分支，不請 Keith。\n"
+        f"- 舊 head `{short}` 的獨立審查**不算**。\n"
         f"{extra}"
+        "- 請總調度對**新** head SHA 寫入 `independent-review`（通過）後才可自動合併。"
     )

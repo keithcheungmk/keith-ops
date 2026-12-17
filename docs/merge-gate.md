@@ -72,6 +72,8 @@ gh pr merge <n> --squash --auto
 
 `main` 保護是 strict：PR 落後 `main` 時，即使審查通過並已開 auto-merge，也會停在 **BEHIND**，不會合。閘門會用 `update-branch` 自動把同 repo 的非 draft PR 更新到最新 `main`（不請 Keith）。
 
+`GITHUB_TOKEN` 的 `update-branch` **不會**正常跑後續 `pull_request` workflow（就算有 synchronize 也可能停在等待批准）。因此更新後會對 **PR 分支** 發 `workflow_dispatch` 給 `tests.yml` 和 `mechanical-check.yml`。檢查名稱仍是 `tests`、`mechanical-check`，記在**新** head SHA。`workflow_dispatch` 即使由 `GITHUB_TOKEN` 發出也會執行，不需人批准 workflow。`mechanical-check` 在 dispatch 沒有 `pull_request.base.sha` 時，用輸入的 `base_sha` 或 `merge-base` 對 `main`，不用整個工作區代替 PR diff。
+
 **更新後 head SHA 改變，舊 SHA 的 `independent-review` 通過不算。** 必須對**新** head 再寫入通過。做不到自動沿用舊審查——這是故意的。若 `update-branch` 失敗（衝突等），留言交總調度，不請 Keith 看 PR。
 
 Draft #1、#2 不跑閘門，不會被更新。
@@ -82,7 +84,7 @@ Draft #1、#2 不跑閘門，不會被更新。
 
 合併後核對改由 `post-merge-verify.yml` 的 **`schedule`（每 10 分鐘）** 與 **`workflow_dispatch`** 核對 `main` 最新提交（檢查名稱仍是 `verify-main`；失敗才跑 `rollback`）。人手合併的 `push` 仍會跑同一份 workflow。
 
-若該 SHA 已有成功的 `verify-main`，或已跑過 `rollback`／已是 revert 提交／已有 `gate-revert-*` PR，就 **不要重複核對或重複回退**。
+若該 SHA 已有成功的 `verify-main`，或回退已真正落到 `main`（`rollback` check **success**），或已是 revert 提交，或已有**尚未關閉**的 `gate-revert-*` PR，就 **不要重複核對或重複回退**。`rollback` 以 failure 結束且沒有可用 revert PR 時，下一次核對仍要再試，並留言交總調度。開 revert PR **仍不算**自動回退完成。
 
 失敗則：
 

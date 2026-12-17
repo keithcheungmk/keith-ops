@@ -10,11 +10,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from pr_behind import behind_notice, is_behind, should_update_behind, update_if_behind  # noqa: E402
+from pr_behind import (  # noqa: E402
+    behind_notice,
+    is_behind,
+    latest_ci,
+    should_update_behind,
+    update_if_behind,
+)
 from review_record import verdict_of  # noqa: E402
 
 SHA = "e" * 40
 NEW = "f" * 40
+BASE = "b" * 40
 
 
 class Behind(unittest.TestCase):
@@ -55,32 +62,86 @@ class Behind(unittest.TestCase):
         self.assertEqual(verdict_of(rec, SHA), "通過")
         self.assertIsNone(verdict_of(rec, NEW))
 
-    def test_update_if_behind_writes_notice_and_does_not_merge(self) -> None:
+    def test_update_if_behind_dispatches_required_checks_on_new_head(self) -> None:
         class Gh:
             def __init__(self) -> None:
                 self.comments: list[str] = []
                 self.updated = False
+                self.dispatched: list[tuple] = []
 
             def get_pr(self, _n: int) -> dict:
-                return {"draft": False, "state": "open", "mergeable_state": "behind"}
+                return {
+                    "draft": False,
+                    "state": "open",
+                    "mergeable_state": "behind",
+                    "head": {"ref": "cursor/post-merge-schedule-f505", "sha": NEW},
+                    "base": {"sha": BASE},
+                }
 
             def update_branch(self, _n: int, _sha: str) -> None:
                 self.updated = True
+
+            def dispatch_workflow(self, workflow: str, ref: str, inputs=None) -> None:
+                self.dispatched.append((workflow, ref, inputs))
 
             def create_comment(self, _n: int, body: str) -> None:
                 self.comments.append(body)
 
         gh = Gh()
-        moved = update_if_behind(gh, 4, SHA, {"ok": True}, lambda _r: False)
+        moved = update_if_behind(gh, 4, SHA, {"ok": True}, lambda _r: False, sleep_fn=lambda _s: None)
         self.assertTrue(moved)
         self.assertTrue(gh.updated)
+        self.assertEqual(
+            gh.dispatched,
+            [
+                ("tests.yml", "cursor/post-merge-schedule-f505", None),
+                ("mechanical-check.yml", "cursor/post-merge-schedule-f505", {"base_sha": BASE}),
+            ],
+        )
         self.assertIn("不算", gh.comments[0])
+        self.assertIn("workflow_dispatch", gh.comments[0])
+        self.assertIn(NEW[:12], gh.comments[0])
 
     def test_notice_says_old_review_is_invalid(self) -> None:
-        text = behind_notice(SHA, updated=True)
+        text = behind_notice(SHA, updated=True, new_sha=NEW)
         self.assertIn("BEHIND", text)
         self.assertIn("不算", text)
         self.assertIn(SHA[:12], text)
+        self.assertIn("workflow_dispatch", text)
+        self.assertIn(NEW[:12], text)
+
+    def test_completed_dispatch_beats_waiting_approval_synchronize(self) -> None:
+        runs = [
+            {
+                "id": 10,
+                "name": "tests",
+                "status": "completed",
+                "conclusion": "success",
+            },
+            {
+                "id": 11,
+                "name": "tests",
+                "status": "in_progress",
+                "conclusion": None,
+            },
+            {
+                "id": 12,
+                "name": "mechanical-check",
+                "status": "completed",
+                "conclusion": "success",
+            },
+        ]
+        latest = latest_ci(runs)
+        self.assertEqual(latest["tests"]["id"], 10)
+        self.assertEqual(latest["tests"]["conclusion"], "success")
+        self.assertEqual(latest["mechanical-check"]["id"], 12)
+
+    def test_newer_completed_result_wins_over_older_success(self) -> None:
+        runs = [
+            {"id": 10, "name": "tests", "status": "completed", "conclusion": "success"},
+            {"id": 12, "name": "tests", "status": "completed", "conclusion": "failure"},
+        ]
+        self.assertEqual(latest_ci(runs)["tests"]["conclusion"], "failure")
 
 
 if __name__ == "__main__":

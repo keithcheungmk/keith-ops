@@ -16,6 +16,7 @@ jobs:
       actions: read
       checks: read
       contents: read
+      pull-requests: read
     outputs:
       skip: ${{ steps.skip.outputs.skip }}
       sha: ${{ steps.pin.outputs.sha }}

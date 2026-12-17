@@ -59,6 +59,23 @@ def _usable_sha(value: str | None) -> str | None:
     return value
 
 
+def resolve_base_sha(explicit: str | None, fallback: str | None = None) -> str | None:
+    return _usable_sha(explicit) or _usable_sha(fallback)
+
+
+def merge_base_with_main() -> str | None:
+    """Dispatch has no pull_request.base.sha; compare against merge-base with main."""
+    for cand in ("origin/main", "main"):
+        try:
+            out = _git("merge-base", "HEAD", cand).strip()
+        except RuntimeError:
+            continue
+        if _usable_sha(out):
+            print(f"無 pull_request.base.sha，改用 merge-base HEAD {cand} = {out[:12]}")
+            return out
+    return None
+
+
 def changed_files(base_sha: str | None) -> list[str]:
     base_sha = _usable_sha(base_sha)
     if not base_sha:
@@ -201,9 +218,12 @@ def check(paths: list[str], base_sha: str | None = None) -> list[str]:
 
 
 def main() -> int:
-    base = _usable_sha(os.environ.get("BASE_SHA") or "")
+    base = resolve_base_sha(os.environ.get("BASE_SHA") or "") or merge_base_with_main()
+    if not base:
+        print("FAIL 沒有 BASE_SHA 且無法 merge-base 對 main，拒絕用整個工作區代替 PR diff")
+        return 2
     try:
-        files = changed_files(base or None)
+        files = changed_files(base)
     except RuntimeError as exc:
         print(f"FAIL 無法列出變更檔案：{exc}")
         return 2

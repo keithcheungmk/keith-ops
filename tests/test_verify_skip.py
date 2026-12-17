@@ -38,12 +38,26 @@ class VerifySkip(unittest.TestCase):
         ]
         self.assertEqual(decide("feat: land", runs), SKIP_VERIFIED)
 
-    def test_completed_rollback_is_not_repeated(self) -> None:
+    def test_successful_rollback_is_not_repeated(self) -> None:
+        runs = [
+            _run("verify-main", "completed", "failure", 1),
+            _run("rollback", "completed", "success", 2),
+        ]
+        self.assertEqual(decide("feat: land", runs), SKIP_ROLLED_BACK)
+
+    def test_failed_rollback_without_revert_pr_retries(self) -> None:
         runs = [
             _run("verify-main", "completed", "failure", 1),
             _run("rollback", "completed", "failure", 2),
         ]
-        self.assertEqual(decide("feat: land", runs), SKIP_ROLLED_BACK)
+        self.assertEqual(decide("feat: land", runs, revert_pr_open=False), VERIFY)
+
+    def test_failed_rollback_with_open_revert_pr_does_not_retry(self) -> None:
+        runs = [
+            _run("verify-main", "completed", "failure", 1),
+            _run("rollback", "completed", "failure", 2),
+        ]
+        self.assertEqual(decide("feat: land", runs, revert_pr_open=True), SKIP_ROLLED_BACK)
 
     def test_revert_commit_skips(self) -> None:
         self.assertEqual(decide("Revert 落地提交", []), SKIP_VERIFIED)
@@ -55,10 +69,11 @@ class VerifySkip(unittest.TestCase):
             VERIFY,
         )
 
-    def test_existing_revert_pr_does_not_count_as_completed_rollback(self) -> None:
+    def test_open_revert_pr_skips_retry_but_is_not_completed_rollback(self) -> None:
         self.assertTrue(should_skip_rollback("Revert abc", False))
         self.assertTrue(should_skip_rollback("feat: land", True))
         self.assertFalse(should_skip_rollback("feat: land", False))
+        self.assertEqual(decide("feat: land", [], revert_pr_open=True), SKIP_ROLLED_BACK)
 
 
 if __name__ == "__main__":
