@@ -14,6 +14,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def revert_branch_name(sha: str) -> str:
+    return f"gate-revert-{(sha or '')[:8]}"
+
+
+def should_skip_rollback(subject: str, revert_exists: bool) -> bool:
+    subj = subject or ""
+    if subj.startswith("Revert ") or "gate-revert-" in subj:
+        return True
+    return bool(revert_exists)
+
+
 def _git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", *args],
@@ -68,8 +79,20 @@ def main() -> int:
         return 2
 
     subject = _git("log", "-1", "--format=%s", sha).stdout.strip()
-    if subject.startswith("Revert ") or "gate-revert-" in subject:
-        print("SKIP 已經是回退提交，不再 revert，避免迴圈")
+    owner = repo.split("/", 1)[0]
+    branch = revert_branch_name(sha)
+    revert_exists = False
+    try:
+        pulls = api(
+            token,
+            "GET",
+            f"/repos/{repo}/pulls?state=all&head={owner}:{branch}&per_page=5",
+        )
+        revert_exists = bool(isinstance(pulls, list) and pulls)
+    except RuntimeError as exc:
+        print(f"查 revert PR 失敗：{exc}")
+    if should_skip_rollback(subject, revert_exists):
+        print("SKIP 已回退或已開過 revert PR，不再重複 revert")
         return 0
 
     _git("config", "user.name", "keith-ops-merge-gate")
@@ -94,7 +117,7 @@ def main() -> int:
         print(push.stdout)
         print(push.stderr)
         print("無法直接推 main（多半是分支保護）。開 revert PR 並不算自動回退完成。")
-        branch = f"gate-revert-{sha[:8]}"
+        branch = revert_branch_name(sha)
         _git("branch", "-M", branch, check=False)
         branch_push = _git("push", "-u", "origin", f"HEAD:refs/heads/{branch}", check=False)
         if branch_push.returncode == 0:

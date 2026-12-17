@@ -68,9 +68,23 @@ gh pr merge <n> --squash --auto
 
 只用 `--auto`，不會在缺少 repo 設定時直接 merge。`allow_auto_merge` 與 `main` 分支保護 **本次不改**，交總調度之後處理。
 
+### 落後 main（strict / BEHIND）
+
+`main` 保護是 strict：PR 落後 `main` 時，即使審查通過並已開 auto-merge，也會停在 **BEHIND**，不會合。閘門會用 `update-branch` 自動把同 repo 的非 draft PR 更新到最新 `main`（不請 Keith）。
+
+**更新後 head SHA 改變，舊 SHA 的 `independent-review` 通過不算。** 必須對**新** head 再寫入通過。做不到自動沿用舊審查——這是故意的。若 `update-branch` 失敗（衝突等），留言交總調度，不請 Keith 看 PR。
+
+Draft #1、#2 不跑閘門，不會被更新。
+
 ## 合併後核對與回退
 
-`post-merge-verify.yml` 在 `main` 上再跑測試與機械檢查。失敗則：
+`GITHUB_TOKEN` 造成的合併 **不會** 再觸發 `push` workflow，所以 `tests.yml` / `mechanical-check.yml` / `post-merge-verify.yml` 的 **push** 執行不會出現。人手 `gh` 合併仍會有 push。
+
+合併後核對改由 `post-merge-verify.yml` 的 **`schedule`（每 10 分鐘）** 與 **`workflow_dispatch`** 核對 `main` 最新提交（檢查名稱仍是 `verify-main`；失敗才跑 `rollback`）。人手合併的 `push` 仍會跑同一份 workflow。
+
+若該 SHA 已有成功的 `verify-main`，或已跑過 `rollback`／已是 revert 提交／已有 `gate-revert-*` PR，就 **不要重複核對或重複回退**。
+
+失敗則：
 
 1. `git revert` 該次登陸提交（merge commit 用 `-m 1`）
 2. 嘗試推回 `main` — **只有這步成功才算自動回退完成**
