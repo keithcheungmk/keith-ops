@@ -19,9 +19,11 @@ if str(_SCRIPTS) not in sys.path:
 from review_record import (  # noqa: E402
     PASS,
     REVIEW_NAME,
+    counts_as_correction,
     parse_run_id,
     pick_latest_valid,
     verdict_of,
+    waiting_for_review,
 )
 
 CI_CHECKS = ("tests", "mechanical-check")
@@ -76,6 +78,21 @@ def failure_items(result: dict) -> list[str]:
     return items
 
 
+def next_round_state(state: dict, sha: str, result: dict) -> dict:
+    failed_shas = list(state.get("failed_shas") or [])
+    if counts_as_correction(result) and sha not in failed_shas:
+        failed_shas.append(sha)
+    rounds = len(failed_shas)
+    return {
+        "rounds": rounds,
+        "failed_shas": failed_shas,
+        "stalled": rounds > MAX_ROUNDS,
+        "last_sha": sha,
+        "last_items": failure_items(result),
+        "waiting": waiting_for_review(result),
+    }
+
+
 class GitHub:
     def __init__(self, token: str, repo: str) -> None:
         self.token, self.repo = token, repo
@@ -121,6 +138,12 @@ class GitHub:
 
     def get_pr(self, number: int) -> dict:
         return self._request("GET", f"/repos/{self.repo}/pulls/{number}")
+
+    def open_head_prs(self, sha: str) -> list[dict]:
+        pulls = self._request("GET", f"/repos/{self.repo}/pulls?state=open&per_page=100")
+        if not isinstance(pulls, list):
+            return []
+        return [p for p in pulls if (p.get("head") or {}).get("sha") == sha]
 
 
 def latest_ci(runs: list[dict]) -> dict:
@@ -184,32 +207,20 @@ def load_state(comments: list[dict]) -> tuple[dict | None, dict]:
     return None, empty
 
 
-def record_failure(gh: GitHub, number: int, sha: str, result: dict) -> tuple[int, bool]:
-    comment, state = load_state(gh.comments(number))
-    failed_shas = list(state.get("failed_shas") or [])
-    if sha not in failed_shas:
-        failed_shas.append(sha)
-    rounds = len(failed_shas)
-    stalled = rounds > MAX_ROUNDS
-    items = failure_items(result)
-    state = {
-        "rounds": rounds,
-        "failed_shas": failed_shas,
-        "stalled": stalled,
-        "last_sha": sha,
-        "last_items": items,
-    }
-    stall_line = (
-        f"- 已標 `{STALL_LABEL}`，停止自動合併。交總調度核對，不請 Keith 看 PR。"
+def record_outcome(gh: GitHub, number: int, sha: str, result: dict) -> tuple[int, bool]:
+    comment, prev = load_state(gh.comments(number))
+    state = next_round_state(prev, sha, result)
+    waiting, rounds = state["waiting"], state["rounds"]
+    stalled = bool(state["stalled"] and not waiting)
+    state["stalled"] = stalled
+    items = "、".join(state["last_items"]) or "未知"
+    headline = "閘門尚未合併：等待獨立審查（未計修正輪數）。" if waiting else "閘門失敗，未合併。"
+    extra = (
+        f"- 已標 `{STALL_LABEL}`，停止自動合併。交總調度核對。"
         if stalled
-        else f"- 再失敗超過 {MAX_ROUNDS} 輪會停線。"
+        else f"- 已修正輪數：{rounds}/{MAX_ROUNDS}（要改或 CI／機械檢查失敗才計；等審查不算）"
     )
-    body = (
-        f"{STATE_MARKER}\n\n閘門失敗，未合併。\n"
-        f"- 失敗項目：{'、'.join(items) if items else '未知'}\n"
-        f"- 已修正輪數：{rounds}/{MAX_ROUNDS}（每個失敗的 head SHA 計一輪）\n"
-        f"{stall_line}\n\n```json\n{json.dumps(state, ensure_ascii=False, indent=2)}\n```"
-    )
+    body = f"{STATE_MARKER}\n\n{headline}\n- 項目：{items}\n{extra}\n\n```json\n{json.dumps(state, ensure_ascii=False, indent=2)}\n```"
     if comment:
         gh.update_comment(comment["id"], body)
     else:
@@ -225,72 +236,63 @@ def touches_policy(files: list[str]) -> bool:
 
 def try_auto_merge(number: int) -> tuple[bool, str]:
     result = subprocess.run(
-        ["gh", "pr", "merge", str(number), "--squash", "--auto"],
-        capture_output=True,
-        text=True,
+        ["gh", "pr", "merge", str(number), "--squash", "--auto"], capture_output=True, text=True
     )
     return result.returncode == 0, ((result.stdout or "") + (result.stderr or "")).strip()
+
+
+def run_for_pr(gh: GitHub, pr: dict, sha: str) -> int:
+    number = int(pr.get("number") or 0)
+    if pr.get("draft") or pr.get("state") != "open" or not number:
+        print(f"SKIP PR #{number} draft/closed")
+        return 0
+    labels = [item.get("name") for item in pr.get("labels") or []]
+    ci = wait_for_ci(gh, sha)
+    review = pick_latest_valid(load_review_records(gh, sha), sha)
+    result = evaluate_gate(ci, review, sha)
+    print(json.dumps({"pr": number, **result}, ensure_ascii=False, indent=2))
+    if STALL_LABEL in labels:
+        print(f"SKIP #{number} 已有 {STALL_LABEL}")
+        return 0
+    if not result["ok"]:
+        rounds, stalled = record_outcome(gh, number, sha, result)
+        print(f"#{number} 未過 waiting={waiting_for_review(result)} rounds={rounds} stalled={stalled}")
+        return 1
+    if touches_policy(gh.pr_files(number)):
+        gh.create_comment(number, "三項已通過，但改了閘門政策檔，不自動合併。交總調度核對，不請 Keith 看 PR。")
+        print(f"SKIP #{number} 政策檔變更")
+        return 0
+    ok, output = try_auto_merge(number)
+    if ok:
+        gh.create_comment(number, f"閘門全過（head `{sha[:12]}` 獨立審查通過），已開啟 squash 自動合併。")
+        print(f"PASS #{number} auto-merge")
+        return 0
+    gh.create_comment(
+        number,
+        "閘門全過，但無法 auto-merge。設定交總調度（本次不改）：allow_auto_merge；保護 main 必填 "
+        f"tests、mechanical-check、independent-review\n```\n{output[:1500]}\n```",
+    )
+    print(output)
+    return 0
 
 
 def main() -> int:
     token = os.environ.get("GITHUB_TOKEN") or ""
     repo = os.environ.get("GITHUB_REPOSITORY") or ""
-    number = int(os.environ.get("PR_NUMBER") or "0")
     sha = os.environ.get("HEAD_SHA") or ""
-    if not token or not repo or not number or not sha:
-        print("FAIL 缺少 GITHUB_TOKEN / GITHUB_REPOSITORY / PR_NUMBER / HEAD_SHA")
+    number = int(os.environ.get("PR_NUMBER") or "0")
+    if not token or not repo or not sha:
+        print("FAIL 缺少 GITHUB_TOKEN / GITHUB_REPOSITORY / HEAD_SHA")
         return 2
-
     gh = GitHub(token, repo)
-    pr = gh.get_pr(number)
-    if pr.get("draft"):
-        print("SKIP draft PR，不自動合併（亦不會處理 #1/#2 這類 draft）")
+    prs = [gh.get_pr(number)] if number else gh.open_head_prs(sha)
+    if not prs:
+        print("SKIP 這個 SHA 沒有 open PR")
         return 0
-    if pr.get("state") != "open":
-        print("SKIP PR 不是 open")
-        return 0
-
-    labels = [item.get("name") for item in pr.get("labels") or []]
-    ci = wait_for_ci(gh, sha)
-    review = pick_latest_valid(load_review_records(gh, sha), sha)
-    result = evaluate_gate(ci, review, sha)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-
-    if STALL_LABEL in labels:
-        print(f"SKIP 已有 {STALL_LABEL}，停止自動合併")
-        return 0
-    if not result["ok"]:
-        rounds, stalled = record_failure(gh, number, sha, result)
-        print(f"閘門未過。已修正輪數 {rounds}/{MAX_ROUNDS} stalled={stalled}")
-        return 1
-    if touches_policy(gh.pr_files(number)):
-        gh.create_comment(
-            number,
-            "三項檢查已通過，但本 PR 改了閘門政策檔"
-            "（merge-gate / record-independent-review / post-merge-verify），"
-            "不自動合併。交總調度核對，不請 Keith 看 PR。",
-        )
-        print("SKIP 政策檔變更，不自動合併")
-        return 0
-
-    ok, output = try_auto_merge(number)
-    if ok:
-        gh.create_comment(
-            number,
-            f"閘門全過（本 head `{sha[:12]}` 有獨立審查「通過」紀錄），已開啟 squash 自動合併。",
-        )
-        print("PASS 已開啟 auto-merge")
-        return 0
-    gh.create_comment(
-        number,
-        "閘門全過，但無法開啟自動合併。repo 設定交總調度處理（本次不改）：\n"
-        "1. Settings → General → Allow auto-merge\n"
-        "2. 保護 `main`，必填 `tests`、`mechanical-check`、`independent-review`\n\n"
-        f"```\n{output[:1500]}\n```",
-    )
-    print("閘門邏輯通過，但 auto-merge 未生效（缺 repo 設定）")
-    print(output)
-    return 0
+    code = 0
+    for pr in prs:
+        code = max(code, run_for_pr(gh, pr, sha))
+    return code
 
 
 if __name__ == "__main__":

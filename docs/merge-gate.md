@@ -38,16 +38,15 @@ gh api repos/keithcheungmk/keith-ops/dispatches \
 
 `verdict` 只能是 `通過` 或 `要改`。
 
+寫入後，同一個 `record-independent-review` job 會對該 SHA 所屬的 **open PR** 再跑 `merge_gate.py`（不依賴 `pull_request` synchronize）。若 CI、機械檢查和該 SHA 的「通過」都齊，而且不是 draft、不是政策檔、沒有 `gate-stalled`，就 `gh pr merge --squash --auto`。
+
 **現況：** `record-independent-review.yml` 還不在 `main` 上，外部審查者暫時無法寫入。在寫入之前，`independent-review` 保持沒有通過紀錄，閘門不得合併。不要用腳本自動判通過來代替。
 
 ## 失敗自動退回（修正輪數）
 
-CI 或審查失敗時，`merge-gate` 在 PR 留紀錄：
+CI／機械檢查失敗，或獨立審查結論為 **要改** 時，計一輪（每個失敗的 head SHA 一輪）。超過 3 輪加上 `gate-stalled`。交總調度核對，不請 Keith 看 PR。
 
-- 失敗項目
-- 已修正輪數（每個失敗的 head SHA 計一輪）
-
-同一 PR **失敗超過 3 輪** 加上 `gate-stalled`，停止自動合併。交總調度核對，不請 Keith 看 PR。
+**等審查（尚未有獨立審查紀錄）不算修正輪數**，不會因此停線。仍會留言「等待獨立審查」，且不准合併。
 
 Draft PR 不跑 `merge-gate`（#1、#2 維持不動）。
 

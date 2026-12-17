@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from merge_gate import evaluate_gate, failure_items, touches_policy  # noqa: E402
+from merge_gate import evaluate_gate, failure_items, next_round_state, touches_policy  # noqa: E402
+from review_record import counts_as_correction, waiting_for_review  # noqa: E402
 from review_record import PASS  # noqa: E402
 
 SHA = "c" * 40
@@ -66,6 +67,51 @@ class EvaluateGate(unittest.TestCase):
         result = evaluate_gate(latest, review, SHA)
         self.assertTrue(result["ok"])
         self.assertEqual(result["review_verdict"], PASS)
+
+    def test_waiting_for_review_does_not_count_rounds_or_stall(self) -> None:
+        latest = {
+            "tests": _run("tests", "success"),
+            "mechanical-check": _run("mechanical-check", "success"),
+        }
+        result = evaluate_gate(latest, None, SHA)
+        self.assertTrue(waiting_for_review(result))
+        self.assertFalse(counts_as_correction(result))
+        state = {"rounds": 0, "failed_shas": []}
+        for i, sha in enumerate([("d" * 39) + str(i) for i in range(4)], start=1):
+            wait = evaluate_gate(latest, None, sha)
+            state = next_round_state(state, sha, wait)
+            self.assertEqual(state["rounds"], 0, msg=f"wait {i}")
+            self.assertFalse(state["stalled"])
+            self.assertTrue(state["waiting"])
+
+    def test_changes_requested_counts_a_round(self) -> None:
+        latest = {
+            "tests": _run("tests", "success"),
+            "mechanical-check": _run("mechanical-check", "success"),
+        }
+        review = {
+            "id": 1,
+            "name": "independent-review",
+            "head_sha": SHA,
+            "conclusion": "failure",
+            "external_id": SHA,
+            "title": "要改",
+            "summary": f"獨立審查結論：要改\nhead_sha: {SHA}",
+            "event": "repository_dispatch",
+            "workflow_path": ".github/workflows/record-independent-review.yml",
+        }
+        result = evaluate_gate(latest, review, SHA)
+        self.assertFalse(waiting_for_review(result))
+        self.assertTrue(counts_as_correction(result))
+        state = next_round_state({"rounds": 0, "failed_shas": []}, SHA, result)
+        self.assertEqual(state["rounds"], 1)
+        self.assertFalse(state["stalled"])
+
+    def test_ci_failure_counts_even_if_review_missing(self) -> None:
+        latest = {"tests": _run("tests", "failure"), "mechanical-check": _run("mechanical-check", "success")}
+        result = evaluate_gate(latest, None, SHA)
+        self.assertTrue(counts_as_correction(result))
+        self.assertFalse(waiting_for_review(result))
 
     def test_policy_paths_block_auto_merge(self) -> None:
         self.assertTrue(

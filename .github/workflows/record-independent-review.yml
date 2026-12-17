@@ -21,9 +21,12 @@ jobs:
     name: record
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       checks: write
+      contents: write
+      issues: write
+      pull-requests: write
       statuses: write
-      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,3 +41,9 @@ jobs:
           NOTE: ${{ github.event.client_payload.note || inputs.note }}
           EVENT_NAME: ${{ github.event_name }}
         run: python3 scripts/record_independent_review.py
+      - name: Re-evaluate merge gate for open PRs on this SHA
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.client_payload.sha || inputs.sha }}
+        run: python3 scripts/merge_gate.py

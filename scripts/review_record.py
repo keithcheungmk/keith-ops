@@ -71,3 +71,17 @@ def pick_latest_valid(records: list[dict], expected_sha: str) -> dict | None:
     if not valid:
         return None
     return max(valid, key=lambda r: r.get("id") or 0)
+
+
+def waiting_for_review(result: dict) -> bool:
+    """CI green but no independent-review record yet — not a correction."""
+    return (
+        not result.get("ok")
+        and list(result.get("missing") or []) == [REVIEW_NAME]
+        and not result.get("failed")
+        and not result.get("no_evidence")
+    )
+
+
+def counts_as_correction(result: dict) -> bool:
+    return not result.get("ok") and not waiting_for_review(result)

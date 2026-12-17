@@ -19,9 +19,9 @@ PR 只有在 **CI、機械檢查** 通過（有運行證據），而且 **目前
 1. 作者（或寫碼 agent）開 PR，附一頁設計。
 2. Actions 跑 `tests`、`mechanical-check`（含原「假獨立審查」的機械規則）。
 3. 總調度對 **目前 head SHA** dispatch `independent-review`，結論只能是通過或要改。
-4. `merge-gate` 核對 CI 證據，並只接受 dispatch 寫在這個 SHA 上的審查紀錄。缺紀錄或舊 SHA → 不准合併。
-5. 失敗：留言（失敗項目、已修正輪數）。超過 3 輪 → `gate-stalled`，交總調度。
-6. 全過且非政策檔、非 draft：`gh pr merge --auto --squash`。
+4. 寫入後同一 job 再評估該 SHA 的 open PR。缺紀錄或舊 SHA → 不准合併，但等審查不計修正輪數。
+5. CI／機械檢查失敗或審查「要改」才計輪數。超過 3 輪 → `gate-stalled`，交總調度。
+6. 全過且非政策檔、非 draft、未停線：`gh pr merge --auto --squash`。
 7. 合入 `main` 後核對；失敗則 revert 並嘗試推 `main`。推唔出就開 revert PR，標明自動回退未完成。
 
 ## 資料與元件變更
