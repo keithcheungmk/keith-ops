@@ -2,22 +2,48 @@ name: post-merge-verify
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: keith-ops-post-merge-verify
+  cancel-in-progress: false
 jobs:
   verify-main:
     name: verify-main
     runs-on: ubuntu-latest
     permissions:
+      actions: read
+      checks: read
       contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.skip.outputs.skip }}
+      sha: ${{ steps.pin.outputs.sha }}
+      decision: ${{ steps.skip.outputs.decision }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: main
+      - name: Pin SHA to checked-out main
+        id: pin
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Skip if this SHA already verified
+        id: skip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ steps.pin.outputs.sha }}
+        run: python3 scripts/verify_skip.py
       - name: Tests on main
+        if: steps.skip.outputs.skip != 'true'
         run: python3 -m unittest discover -s tests -v
       - name: Design samples on main
+        if: steps.skip.outputs.skip != 'true'
         run: |
           python3 scripts/check_design.py docs/design/samples/complete.md
           set +e
@@ -29,13 +55,19 @@ jobs:
             exit 1
           fi
       - name: Mechanical check on main
+        if: steps.skip.outputs.skip != 'true'
         env:
           BASE_SHA: ${{ github.event.before }}
-        run: python3 scripts/mechanical_check.py
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            export BASE_SHA
+            BASE_SHA=$(git rev-parse HEAD^)
+          fi
+          python3 scripts/mechanical_check.py
   rollback:
     name: rollback
     needs: verify-main
-    if: failure()
+    if: failure() && needs.verify-main.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -45,6 +77,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ needs.verify-main.outputs.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -52,6 +85,27 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_SHA: ${{ needs.verify-main.outputs.sha }}
           ROLLBACK_REASON: "main 上 tests 或 mechanical-check 失敗"
         run: python3 scripts/rollback_main.py
+  wake-behind:
+    name: wake-behind
+    needs: verify-main
+    if: ${{ success() && needs.verify-main.outputs.decision != 'skip_rolled_back' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Update behind PRs and dispatch tests / mechanical-check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/wake_behind.py

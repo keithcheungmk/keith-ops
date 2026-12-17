@@ -16,6 +16,7 @@ _SCRIPTS = Path(__file__).resolve().parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
+from pr_behind import latest_ci, update_if_behind  # noqa: E402
 from review_record import (  # noqa: E402
     PASS,
     REVIEW_NAME,
@@ -141,20 +142,18 @@ class GitHub:
     def get_pr(self, number: int) -> dict:
         return self._request("GET", f"/repos/{self.repo}/pulls/{number}")
 
+    def update_branch(self, number: int, sha: str) -> None:
+        self._request("PUT", f"/repos/{self.repo}/pulls/{number}/update-branch", {"expected_head_sha": sha})
+
+    def list_open_pulls(self) -> list[dict]:
+        pulls = self._request("GET", f"/repos/{self.repo}/pulls?state=open&per_page=100")
+        return pulls if isinstance(pulls, list) else []
+
     def open_head_prs(self, sha: str) -> list[dict]:
         pulls = self._request("GET", f"/repos/{self.repo}/pulls?state=open&per_page=100")
         if not isinstance(pulls, list):
             return []
         return [p for p in pulls if (p.get("head") or {}).get("sha") == sha]
-
-
-def latest_ci(runs: list[dict]) -> dict:
-    latest: dict[str, dict] = {}
-    for run in runs:
-        name = run.get("name")
-        if name in CI_CHECKS and (name not in latest or (run.get("id") or 0) >= (latest[name].get("id") or 0)):
-            latest[name] = run
-    return latest
 
 
 def wait_for_ci(gh: GitHub, sha: str, timeout: int = 900) -> dict:
@@ -245,6 +244,9 @@ def run_for_pr(gh: GitHub, pr: dict, sha: str) -> int:
     print(json.dumps({"pr": number, **result}, ensure_ascii=False, indent=2))
     if STALL_LABEL in labels:
         print(f"SKIP #{number} 已有 {STALL_LABEL}")
+        return 0
+    if update_if_behind(gh, number, sha, result, waiting_for_review):
+        print(f"#{number} behind, not merging old SHA")
         return 0
     if not result["ok"]:
         rounds, stalled = record_outcome(gh, number, sha, result)

@@ -68,9 +68,29 @@ gh pr merge <n> --squash --auto
 
 只用 `--auto`，不會在缺少 repo 設定時直接 merge。`allow_auto_merge` 與 `main` 分支保護 **本次不改**，交總調度之後處理。
 
+### 落後 main（strict / BEHIND）
+
+`main` 保護是 strict：PR 落後 `main` 時，即使審查通過並已開 auto-merge，也會停在 **BEHIND**，不會合。閘門會用 `update-branch` 自動把同 repo 的非 draft PR 更新到最新 `main`（不請 Keith）。
+
+`GITHUB_TOKEN` 的 `update-branch` **不會**正常跑後續 `pull_request` workflow（就算有 synchronize 也可能停在等待批准）。因此更新後會對 **PR 分支** 發 `workflow_dispatch` 給 `tests.yml` 和 `mechanical-check.yml`。檢查名稱仍是 `tests`、`mechanical-check`，記在**新** head SHA。`workflow_dispatch` 即使由 `GITHUB_TOKEN` 發出也會執行，不需人批准 workflow。`mechanical-check` 在 dispatch 沒有 `pull_request.base.sha` 時，用輸入的 `base_sha` 或 `merge-base` 對 `main`，不用整個工作區代替 PR diff。
+
+**更新後 head SHA 改變，舊 SHA 的 `independent-review` 通過不算。** 必須對**新** head 再寫入通過。做不到自動沿用舊審查——這是故意的。若 `update-branch` 失敗（衝突等），留言交總調度，不請 Keith 看 PR。
+
+**main 前進之後，已開的 PR 不會收到 `pull_request` 事件。** 若 auto-merge 已開、PR 停在 BEHIND，閘門不會自己再跑。因此 `post-merge-verify` 的 **schedule／workflow_dispatch** 在核對 `main` 成功之後，由 **`wake-behind`** job 找出同 repo、非 draft、open、`mergeable_state=behind` 的 PR，更新分支、等新 head、再 dispatch `tests`／`mechanical-check`。`verify-main` 維持 `contents: read`；寫入權限只給 `wake-behind`。更新或 dispatch 失敗留言交總調度，不請 Keith。
+
+Draft #1、#2 不跑閘門，schedule 也不更新 draft。
+
+`record-independent-review.yml` 寫入結論後會再跑 `merge_gate.py`，該 job 的 `actions` 為 **write**，才可以在這條路徑 `update-branch` 後 dispatch。這是政策檔，不自動合併。
+
 ## 合併後核對與回退
 
-`post-merge-verify.yml` 在 `main` 上再跑測試與機械檢查。失敗則：
+`GITHUB_TOKEN` 造成的合併 **不會** 再觸發 `push` workflow，所以 `tests.yml` / `mechanical-check.yml` / `post-merge-verify.yml` 的 **push** 執行不會出現。人手 `gh` 合併仍會有 push。
+
+合併後核對改由 `post-merge-verify.yml` 的 **`schedule`（每 10 分鐘）** 與 **`workflow_dispatch`** 核對 `main` 最新提交（檢查名稱仍是 `verify-main`；失敗才跑 `rollback`）。人手合併的 `push` 仍會跑同一份 workflow。
+
+若該 SHA 已有成功的 `verify-main`，或回退已真正落到 `main`（`rollback` check **success**），或已是 revert 提交，或已有**尚未關閉**的 `gate-revert-*` PR，就 **不要重複核對或重複回退**。`rollback` 以 failure 結束且沒有可用 revert PR 時，下一次核對仍要再試，並留言交總調度。開 revert PR **仍不算**自動回退完成。
+
+失敗則：
 
 1. `git revert` 該次登陸提交（merge commit 用 `-m 1`）
 2. 嘗試推回 `main` — **只有這步成功才算自動回退完成**

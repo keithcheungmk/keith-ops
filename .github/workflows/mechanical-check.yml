@@ -3,6 +3,12 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: "SHA to diff against when there is no pull_request.base.sha"
+        required: false
+        type: string
 jobs:
   mechanical-check:
     name: mechanical-check
@@ -18,5 +24,5 @@ jobs:
           python-version: "3.12"
       - name: Mechanical check
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ github.event.inputs.base_sha || github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/mechanical_check.py

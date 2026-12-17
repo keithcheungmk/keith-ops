@@ -14,6 +14,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def revert_branch_name(sha: str) -> str:
+    return f"gate-revert-{(sha or '')[:8]}"
+
+
+def should_skip_rollback(subject: str, revert_exists: bool) -> bool:
+    subj = subject or ""
+    if subj.startswith("Revert ") or "gate-revert-" in subj:
+        return True
+    return bool(revert_exists)
+
+
 def _git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", *args],
@@ -58,6 +69,17 @@ def associated_pr(token: str, repo: str, sha: str) -> int | None:
     return None
 
 
+def _notify_pr(token: str, repo: str, sha: str, body: str) -> None:
+    print(body)
+    number = associated_pr(token, repo, sha)
+    if not number:
+        return
+    try:
+        api(token, "POST", f"/repos/{repo}/issues/{number}/comments", {"body": body})
+    except RuntimeError as exc:
+        print(f"留言失敗：{exc}")
+
+
 def main() -> int:
     token = os.environ.get("GITHUB_TOKEN") or ""
     repo = os.environ.get("GITHUB_REPOSITORY") or ""
@@ -68,8 +90,20 @@ def main() -> int:
         return 2
 
     subject = _git("log", "-1", "--format=%s", sha).stdout.strip()
-    if subject.startswith("Revert ") or "gate-revert-" in subject:
-        print("SKIP 已經是回退提交，不再 revert，避免迴圈")
+    owner = repo.split("/", 1)[0]
+    branch = revert_branch_name(sha)
+    revert_exists = False
+    try:
+        pulls = api(
+            token,
+            "GET",
+            f"/repos/{repo}/pulls?state=open&head={owner}:{branch}&per_page=5",
+        )
+        revert_exists = bool(isinstance(pulls, list) and pulls)
+    except RuntimeError as exc:
+        print(f"查 revert PR 失敗：{exc}")
+    if should_skip_rollback(subject, revert_exists):
+        print("SKIP 已回退或已有尚未關閉的 gate-revert PR，不再重複 revert（開 PR 不算自動回退完成）")
         return 0
 
     _git("config", "user.name", "keith-ops-merge-gate")
@@ -84,6 +118,14 @@ def main() -> int:
     if revert.returncode != 0:
         print(revert.stdout)
         print(revert.stderr)
+        fail_body = (
+            f"合併後核對失敗，但 git revert 本身失敗，沒有推送，沒有 revert PR。\n"
+            f"- 被核對的提交：`{sha}`\n"
+            f"- 原因：{reason}\n"
+            "- 下一次核對會再試回退。交總調度，不請 Keith 看 PR。\n"
+            "- 沒有刪除資料。\n"
+        )
+        _notify_pr(token, repo, sha, fail_body)
         print("FAIL git revert 失敗，沒有推送，沒有刪資料")
         return 1
 
@@ -94,9 +136,9 @@ def main() -> int:
         print(push.stdout)
         print(push.stderr)
         print("無法直接推 main（多半是分支保護）。開 revert PR 並不算自動回退完成。")
-        branch = f"gate-revert-{sha[:8]}"
+        branch = revert_branch_name(sha)
         _git("branch", "-M", branch, check=False)
-        branch_push = _git("push", "-u", "origin", f"HEAD:refs/heads/{branch}", check=False)
+        branch_push = _git("push", "-u", "-f", "origin", f"HEAD:refs/heads/{branch}", check=False)
         if branch_push.returncode == 0:
             created = subprocess.run(
                 [
@@ -125,32 +167,20 @@ def main() -> int:
         else:
             print(branch_push.stderr)
 
-    number = associated_pr(token, repo, sha)
+    retry_note = ""
+    if not pushed and revert_pr:
+        retry_note = "（已開 PR **不算**自動回退完成，交總調度核對該 PR 的 head SHA）"
+    elif not pushed:
+        retry_note = "；沒有可用的 revert PR，下一次核對會再試。交總調度，不請 Keith 看 PR。"
     body = (
         f"合併後核對失敗，已嘗試回復到合併前的提交。\n"
         f"- 被核對的提交：`{sha}`\n"
         f"- 原因：{reason}\n"
         f"- 直接推 main：{'成功（自動回退完成）' if pushed else '失敗'}\n"
-        f"- revert PR：{revert_pr or '無'}"
-        + (
-            "（已開 PR **不算**自動回退完成，交總調度核對該 PR 的 head SHA）"
-            if revert_pr and not pushed
-            else ""
-        )
-        + "\n"
+        f"- revert PR：{revert_pr or '無'}{retry_note}\n"
         f"- 沒有刪除資料。不請 Keith 看 PR。\n"
     )
-    if number:
-        try:
-            api(
-                token,
-                "POST",
-                f"/repos/{repo}/issues/{number}/comments",
-                {"body": body},
-            )
-        except RuntimeError as exc:
-            print(f"留言失敗：{exc}")
-    print(body)
+    _notify_pr(token, repo, sha, body)
     return 0 if pushed else 1
 
 
