@@ -16,12 +16,52 @@ RECORD_WORKFLOW = "record-independent-review.yml"
 ALLOWED_EVENTS = frozenset({"repository_dispatch", "workflow_dispatch"})
 PASS = "通過"
 CHANGES = "要改"
-RUN_ID_RE = re.compile(r"/actions/runs/(\d+)")
+ACTIONS_RUN_RE = re.compile(r"/actions/runs/(\d+)")
+SUMMARY_RUN_RE = re.compile(r"(?im)^run_id:\s*(\d+)\s*$")
 
 
-def parse_run_id(html_url: str | None) -> int | None:
-    match = RUN_ID_RE.search(html_url or "")
+def parse_run_id(text: str | None) -> int | None:
+    """Workflow run id from /actions/runs/<id> or summary `run_id:`.
+
+    GitHub often sets check html_url/details_url to /runs/<check_run_id>,
+    which is not a workflow run id and must not be used.
+    """
+    blob = text or ""
+    match = ACTIONS_RUN_RE.search(blob)
+    if match:
+        return int(match.group(1))
+    match = SUMMARY_RUN_RE.search(blob)
     return int(match.group(1)) if match else None
+
+
+def parse_run_id_from_check(run: dict) -> int | None:
+    out = run.get("output") or {}
+    return parse_run_id(
+        "\n".join(
+            (
+                str(run.get("details_url") or ""),
+                str(run.get("html_url") or ""),
+                str(out.get("summary") or ""),
+                str(run.get("summary") or ""),
+            )
+        )
+    )
+
+
+def check_to_record(run: dict, workflow_run: dict | None, sha: str) -> dict:
+    out = run.get("output") or {}
+    wr = workflow_run or {}
+    return {
+        "id": run.get("id"),
+        "name": run.get("name"),
+        "head_sha": run.get("head_sha") or sha,
+        "conclusion": run.get("conclusion"),
+        "external_id": run.get("external_id") or "",
+        "title": out.get("title") or run.get("title") or "",
+        "summary": out.get("summary") or run.get("summary") or "",
+        "event": wr.get("event") or "",
+        "workflow_path": wr.get("path") or "",
+    }
 
 
 def _blob(record: dict) -> str:
@@ -85,3 +125,10 @@ def waiting_for_review(result: dict) -> bool:
 
 def counts_as_correction(result: dict) -> bool:
     return not result.get("ok") and not waiting_for_review(result)
+
+
+def gate_exit_code(result: dict) -> int:
+    """Waiting for independent-review is not a job failure."""
+    if result.get("ok") or waiting_for_review(result):
+        return 0
+    return 1

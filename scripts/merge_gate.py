@@ -19,8 +19,10 @@ if str(_SCRIPTS) not in sys.path:
 from review_record import (  # noqa: E402
     PASS,
     REVIEW_NAME,
+    check_to_record,
     counts_as_correction,
-    parse_run_id,
+    gate_exit_code,
+    parse_run_id_from_check,
     pick_latest_valid,
     verdict_of,
     waiting_for_review,
@@ -173,23 +175,13 @@ def load_review_records(gh: GitHub, sha: str) -> list[dict]:
     for run in gh.check_runs(sha):
         if run.get("name") != REVIEW_NAME:
             continue
-        event, path, run_id = "", "", parse_run_id(
-            f"{run.get('details_url') or ''} {run.get('html_url') or ''}"
-        )
+        wr, run_id = None, parse_run_id_from_check(run)
         if run_id:
             try:
                 wr = gh.workflow_run(run_id)
-                event, path = wr.get("event") or "", wr.get("path") or ""
             except RuntimeError as exc:
                 print(f"讀 workflow run {run_id} 失敗：{exc}", file=sys.stderr)
-        out = run.get("output") or {}
-        records.append({
-            "id": run.get("id"), "name": run.get("name"),
-            "head_sha": run.get("head_sha") or sha, "conclusion": run.get("conclusion"),
-            "external_id": run.get("external_id") or "",
-            "title": out.get("title") or "", "summary": out.get("summary") or "",
-            "event": event, "workflow_path": path,
-        })
+        records.append(check_to_record(run, wr, sha))
     return records
 
 
@@ -257,7 +249,7 @@ def run_for_pr(gh: GitHub, pr: dict, sha: str) -> int:
     if not result["ok"]:
         rounds, stalled = record_outcome(gh, number, sha, result)
         print(f"#{number} 未過 waiting={waiting_for_review(result)} rounds={rounds} stalled={stalled}")
-        return 1
+        return gate_exit_code(result)
     if touches_policy(gh.pr_files(number)):
         gh.create_comment(number, "三項已通過，但改了閘門政策檔，不自動合併。交總調度核對，不請 Keith 看 PR。")
         print(f"SKIP #{number} 政策檔變更")

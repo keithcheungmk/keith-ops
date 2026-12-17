@@ -14,8 +14,13 @@ from merge_gate import evaluate_gate  # noqa: E402
 from review_record import (  # noqa: E402
     CHANGES,
     PASS,
+    check_to_record,
+    gate_exit_code,
+    parse_run_id,
+    parse_run_id_from_check,
     pick_latest_valid,
     verdict_of,
+    waiting_for_review,
 )
 
 SHA = "a" * 40
@@ -80,10 +85,64 @@ class ReviewRecord(unittest.TestCase):
         result = evaluate_gate(_ci(), rec, SHA)
         self.assertFalse(result["ok"])
         self.assertIn("independent-review", result["failed"])
+        self.assertEqual(gate_exit_code(result), 1)
 
     def test_workflow_dispatch_also_counts(self) -> None:
         rec = _record(event="workflow_dispatch")
         self.assertEqual(verdict_of(rec, SHA), PASS)
+
+    def test_plain_runs_url_is_not_workflow_run_id(self) -> None:
+        url = "https://github.com/keithcheungmk/keith-ops/runs/154056724864"
+        self.assertIsNone(parse_run_id(url))
+
+    def test_summary_run_id_counts_when_details_url_is_check_run(self) -> None:
+        check_url = "https://github.com/keithcheungmk/keith-ops/runs/154056724864"
+        wf_id = 49979431133
+        summary = (
+            f"獨立審查結論：{PASS}\n"
+            f"head_sha: {SHA}\n"
+            "source: record-independent-review\n"
+            "event: repository_dispatch\n"
+            f"run_id: {wf_id}\n"
+        )
+        check = {
+            "id": 154056724864,
+            "name": "independent-review",
+            "head_sha": SHA,
+            "conclusion": "success",
+            "external_id": SHA,
+            "details_url": check_url,
+            "html_url": check_url,
+            "output": {"title": PASS, "summary": summary},
+        }
+        self.assertEqual(parse_run_id_from_check(check), wf_id)
+        rec = check_to_record(
+            check,
+            {
+                "event": "repository_dispatch",
+                "path": ".github/workflows/record-independent-review.yml",
+            },
+            SHA,
+        )
+        self.assertEqual(verdict_of(rec, SHA), PASS)
+        result = evaluate_gate(_ci(), rec, SHA)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["review_verdict"], PASS)
+
+    def test_actions_runs_url_still_preferred(self) -> None:
+        blob = (
+            "https://github.com/org/repo/actions/runs/111\n"
+            "https://github.com/org/repo/runs/222\n"
+            "run_id: 333\n"
+        )
+        self.assertEqual(parse_run_id(blob), 111)
+
+    def test_waiting_does_not_fail_the_job(self) -> None:
+        wait = evaluate_gate(_ci(), None, SHA)
+        self.assertTrue(waiting_for_review(wait))
+        self.assertEqual(gate_exit_code(wait), 0)
+        fail = evaluate_gate({"tests": _ci()["tests"]}, None, SHA)
+        self.assertEqual(gate_exit_code(fail), 1)
 
 
 class MechanicalAbsorbedRules(unittest.TestCase):

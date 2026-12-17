@@ -23,7 +23,7 @@
 **閘門怎樣核對：**
 
 1. 只查 **目前 PR head SHA** 上名稱為 `independent-review` 的 check run。舊 SHA 的通過不會出現在這個清單，也不算。
-2. 用 check 的 `html_url` 取出 Actions run，確認 `event` 是 `repository_dispatch` 或 `workflow_dispatch`，且 workflow 檔是 `record-independent-review.yml`。
+2. 取出 **workflow run id**：優先用 URL 裡的 `/actions/runs/<id>`；若 `html_url`／`details_url` 是 `/runs/<check run id>`（這不是 workflow run），改用摘要裡的 `run_id:`。用這個 id 讀 Actions run，確認 `event` 是 `repository_dispatch` 或 `workflow_dispatch`，且 workflow 檔是 `record-independent-review.yml`。
 3. summary／title／external_id 必須含這個 SHA，結論與「通過／要改」一致。
 4. `pull_request` / `push` 來源即使名稱相同、conclusion=success，也會被丟掉。
 
@@ -40,13 +40,13 @@ gh api repos/keithcheungmk/keith-ops/dispatches \
 
 寫入後，同一個 `record-independent-review` job 會對該 SHA 所屬的 **open PR** 再跑 `merge_gate.py`（不依賴 `pull_request` synchronize）。若 CI、機械檢查和該 SHA 的「通過」都齊，而且不是 draft、不是政策檔、沒有 `gate-stalled`，就 `gh pr merge --squash --auto`。
 
-**現況：** `record-independent-review.yml` 還不在 `main` 上，外部審查者暫時無法寫入。在寫入之前，`independent-review` 保持沒有通過紀錄，閘門不得合併。不要用腳本自動判通過來代替。
+`record-independent-review.yml` 已在 `main`。沒有目前 head SHA 的通過紀錄就不合併。不要用腳本自動判通過來代替。
 
 ## 失敗自動退回（修正輪數）
 
 CI／機械檢查失敗，或獨立審查結論為 **要改** 時，計一輪（每個失敗的 head SHA 一輪）。超過 3 輪加上 `gate-stalled`。交總調度核對，不請 Keith 看 PR。
 
-**等審查（尚未有獨立審查紀錄）不算修正輪數**，不會因此停線。仍會留言「等待獨立審查」，且不准合併。
+**等審查（尚未有獨立審查紀錄）不算修正輪數**，不會因此停線。仍會留言「等待獨立審查」，且不准合併。重新評估時，只等待審查則 `merge-gate` job 結束碼 0；CI／機械檢查失敗或審查「要改」才令 job 失敗。
 
 Draft PR 不跑 `merge-gate`（#1、#2 維持不動）。
 
