@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from merge_gate import evaluate_gate, failure_items, next_round_state, touches_policy  # noqa: E402
-from review_record import counts_as_correction, waiting_for_review  # noqa: E402
+from review_record import counts_as_correction, gate_exit_code, waiting_for_review  # noqa: E402
 from review_record import PASS  # noqa: E402
 
 SHA = "c" * 40
@@ -83,6 +83,7 @@ class EvaluateGate(unittest.TestCase):
             self.assertEqual(state["rounds"], 0, msg=f"wait {i}")
             self.assertFalse(state["stalled"])
             self.assertTrue(state["waiting"])
+        self.assertEqual(gate_exit_code(result), 0)
 
     def test_changes_requested_counts_a_round(self) -> None:
         latest = {
