@@ -1,0 +1,31 @@
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Design checker — complete sample must pass
+        run: python3 scripts/check_design.py docs/design/samples/complete.md
+      - name: Design checker — missing-fields sample must fail
+        run: |
+          set +e
+          python3 scripts/check_design.py docs/design/samples/missing-fields.md
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "expected FAIL on missing-fields sample, got PASS" >&2
+            exit 1
+          fi
+          echo "missing-fields sample failed as expected (exit $status)"
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v

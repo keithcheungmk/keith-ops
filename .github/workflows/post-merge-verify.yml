@@ -1,0 +1,57 @@
+name: post-merge-verify
+on:
+  push:
+    branches: [main]
+jobs:
+  verify-main:
+    name: verify-main
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests on main
+        run: python3 -m unittest discover -s tests -v
+      - name: Design samples on main
+        run: |
+          python3 scripts/check_design.py docs/design/samples/complete.md
+          set +e
+          python3 scripts/check_design.py docs/design/samples/missing-fields.md
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "expected FAIL on missing-fields sample, got PASS" >&2
+            exit 1
+          fi
+      - name: Mechanical check on main
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: python3 scripts/mechanical_check.py
+  rollback:
+    name: rollback
+    needs: verify-main
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Revert the landing commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          ROLLBACK_REASON: "main 上 tests 或 mechanical-check 失敗"
+        run: python3 scripts/rollback_main.py
