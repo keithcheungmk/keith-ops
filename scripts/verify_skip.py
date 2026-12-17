@@ -79,8 +79,8 @@ def _check_runs(token: str, repo: str, sha: str) -> list[dict]:
     return payload.get("check_runs") or []
 
 
-def _write_output(skip: bool) -> None:
-    line = f"skip={'true' if skip else 'false'}\n"
+def _write_output(skip: bool, decision: str) -> None:
+    line = f"skip={'true' if skip else 'false'}\ndecision={decision}\n"
     path = os.environ.get("GITHUB_OUTPUT")
     if path:
         with open(path, "a", encoding="utf-8") as fh:
@@ -125,7 +125,7 @@ def main() -> int:
             "上次 rollback 失敗且沒有尚未關閉的 gate-revert PR。"
             "交總調度：本次再試回退，不請 Keith 看 PR。"
         )
-    _write_output(decision != VERIFY)
+    _write_output(decision != VERIFY, decision)
     return 0
 
 

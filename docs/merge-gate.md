@@ -76,7 +76,11 @@ gh pr merge <n> --squash --auto
 
 **更新後 head SHA 改變，舊 SHA 的 `independent-review` 通過不算。** 必須對**新** head 再寫入通過。做不到自動沿用舊審查——這是故意的。若 `update-branch` 失敗（衝突等），留言交總調度，不請 Keith 看 PR。
 
-Draft #1、#2 不跑閘門，不會被更新。
+**main 前進之後，已開的 PR 不會收到 `pull_request` 事件。** 若 auto-merge 已開、PR 停在 BEHIND，閘門不會自己再跑。因此 `post-merge-verify` 的 **schedule／workflow_dispatch** 在核對 `main` 成功之後，由 **`wake-behind`** job 找出同 repo、非 draft、open、`mergeable_state=behind` 的 PR，更新分支、等新 head、再 dispatch `tests`／`mechanical-check`。`verify-main` 維持 `contents: read`；寫入權限只給 `wake-behind`。更新或 dispatch 失敗留言交總調度，不請 Keith。
+
+Draft #1、#2 不跑閘門，schedule 也不更新 draft。
+
+`record-independent-review.yml` 寫入結論後會再跑 `merge_gate.py`，該 job 的 `actions` 為 **write**，才可以在這條路徑 `update-branch` 後 dispatch。這是政策檔，不自動合併。
 
 ## 合併後核對與回退
 

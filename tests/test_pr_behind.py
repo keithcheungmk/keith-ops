@@ -14,8 +14,11 @@ from pr_behind import (  # noqa: E402
     behind_notice,
     is_behind,
     latest_ci,
+    select_behind_prs,
     should_update_behind,
+    should_wake_behind,
     update_if_behind,
+    wake_behind_prs,
 )
 from review_record import verdict_of  # noqa: E402
 
@@ -142,6 +145,90 @@ class Behind(unittest.TestCase):
             {"id": 12, "name": "tests", "status": "completed", "conclusion": "failure"},
         ]
         self.assertEqual(latest_ci(runs)["tests"]["conclusion"], "failure")
+
+
+def _pr(
+    number: int,
+    *,
+    draft: bool = False,
+    behind: bool = True,
+    same: bool = True,
+    sha: str = SHA,
+    ref: str = "feat",
+) -> dict:
+    head_repo = "keithcheungmk/keith-ops" if same else "other/fork"
+    return {
+        "number": number,
+        "draft": draft,
+        "state": "open",
+        "mergeable_state": "behind" if behind else "clean",
+        "head": {
+            "sha": sha,
+            "ref": ref,
+            "repo": {"full_name": head_repo},
+        },
+        "base": {"sha": BASE, "repo": {"full_name": "keithcheungmk/keith-ops"}},
+    }
+
+
+class WakeBehindSchedule(unittest.TestCase):
+    def test_selects_behind_non_draft_and_skips_drafts(self) -> None:
+        pulls = [
+            _pr(1, draft=True, ref="cursor/storm-analysis-agent-d5df"),
+            _pr(2, draft=True, ref="cursor/openai-mac-storm-e253"),
+            _pr(6, draft=False, ref="cursor/post-merge-schedule-f505"),
+            _pr(7, draft=False, behind=False, ref="clean-branch"),
+            _pr(8, draft=False, same=False, ref="fork-branch"),
+        ]
+        selected = [p["number"] for p in select_behind_prs(pulls)]
+        self.assertEqual(selected, [6])
+        self.assertFalse(should_wake_behind(pulls[0]))
+        self.assertFalse(should_wake_behind(pulls[1]))
+        self.assertTrue(should_wake_behind(pulls[2]))
+
+    def test_schedule_updates_behind_non_draft_and_skips_draft(self) -> None:
+        by_number = {
+            1: _pr(1, draft=True, ref="draft-one"),
+            2: _pr(2, draft=True, ref="draft-two"),
+            6: _pr(6, draft=False, sha=SHA, ref="ready-branch"),
+        }
+
+        class Gh:
+            def __init__(self) -> None:
+                self.got: list[int] = []
+                self.updated: list[int] = []
+                self.dispatched: list[tuple] = []
+                self.comments: list[tuple] = []
+
+            def get_pr(self, number: int) -> dict:
+                self.got.append(number)
+                if number == 6 and self.updated:
+                    return _pr(6, draft=False, sha=NEW, ref="ready-branch")
+                return by_number[number]
+
+            def update_branch(self, number: int, _sha: str) -> None:
+                self.updated.append(number)
+
+            def dispatch_workflow(self, workflow: str, ref: str, inputs=None) -> None:
+                self.dispatched.append((workflow, ref, inputs))
+
+            def create_comment(self, number: int, body: str) -> None:
+                self.comments.append((number, body))
+
+        gh = Gh()
+        woke = wake_behind_prs(gh, list(by_number.values()), sleep_fn=lambda _s: None)
+        self.assertEqual(woke, [6])
+        self.assertNotIn(1, gh.got)
+        self.assertNotIn(2, gh.got)
+        self.assertEqual(gh.updated, [6])
+        self.assertEqual(
+            gh.dispatched,
+            [
+                ("tests.yml", "ready-branch", None),
+                ("mechanical-check.yml", "ready-branch", {"base_sha": BASE}),
+            ],
+        )
+        self.assertIn("不算", gh.comments[0][1])
 
 
 if __name__ == "__main__":

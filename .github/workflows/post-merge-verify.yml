@@ -20,6 +20,7 @@ jobs:
     outputs:
       skip: ${{ steps.skip.outputs.skip }}
       sha: ${{ steps.pin.outputs.sha }}
+      decision: ${{ steps.skip.outputs.decision }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,3 +88,24 @@ jobs:
           GITHUB_SHA: ${{ needs.verify-main.outputs.sha }}
           ROLLBACK_REASON: "main 上 tests 或 mechanical-check 失敗"
         run: python3 scripts/rollback_main.py
+  wake-behind:
+    name: wake-behind
+    needs: verify-main
+    if: ${{ success() && needs.verify-main.outputs.decision != 'skip_rolled_back' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Update behind PRs and dispatch tests / mechanical-check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/wake_behind.py

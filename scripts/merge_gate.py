@@ -145,6 +145,10 @@ class GitHub:
     def update_branch(self, number: int, sha: str) -> None:
         self._request("PUT", f"/repos/{self.repo}/pulls/{number}/update-branch", {"expected_head_sha": sha})
 
+    def list_open_pulls(self) -> list[dict]:
+        pulls = self._request("GET", f"/repos/{self.repo}/pulls?state=open&per_page=100")
+        return pulls if isinstance(pulls, list) else []
+
     def open_head_prs(self, sha: str) -> list[dict]:
         pulls = self._request("GET", f"/repos/{self.repo}/pulls?state=open&per_page=100")
         if not isinstance(pulls, list):

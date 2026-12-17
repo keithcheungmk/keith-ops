@@ -13,16 +13,35 @@ def is_behind(pr: dict) -> bool:
     return (pr.get("mergeable_state") or "") == BEHIND
 
 
+def is_same_repo(pr: dict) -> bool:
+    head_full = ((pr.get("head") or {}).get("repo") or {}).get("full_name") or ""
+    base_full = ((pr.get("base") or {}).get("repo") or {}).get("full_name") or ""
+    if head_full and base_full:
+        return head_full == base_full
+    return True
+
+
+def should_wake_behind(pr: dict) -> bool:
+    """Schedule: same-repo, open, non-draft, mergeable_state=behind."""
+    if pr.get("draft") or (pr.get("state") or "") != "open":
+        return False
+    if not is_behind(pr) or not is_same_repo(pr):
+        return False
+    return True
+
+
 def should_update_behind(pr: dict, gate_ok: bool, waiting: bool) -> bool:
-    """Update from main when behind and we would otherwise wait or auto-merge.
+    """Merge-gate: update when behind and we would otherwise wait or auto-merge.
 
     After update the head SHA changes; old independent-review must not count.
     """
-    if pr.get("draft") or (pr.get("state") or "") != "open":
-        return False
-    if not is_behind(pr):
+    if not should_wake_behind(pr):
         return False
     return bool(gate_ok or waiting)
+
+
+def select_behind_prs(pulls: list[dict]) -> list[dict]:
+    return [p for p in pulls if should_wake_behind(p)]
 
 
 def _ci_rank(run: dict) -> tuple[int, int]:
@@ -75,19 +94,14 @@ def _dispatch(gh, workflow: str, ref: str, inputs: dict | None = None) -> None:
     gh._request("POST", f"/repos/{gh.repo}/actions/workflows/{workflow}/dispatches", body)
 
 
-def update_if_behind(gh, number: int, sha: str, result: dict, waiting_fn, sleep_fn=time.sleep) -> bool:
-    waiting = waiting_fn(result)
-    if not (result.get("ok") or waiting):
-        return False
-    fresh = gh.get_pr(number)
-    if not should_update_behind(fresh, result.get("ok"), waiting):
-        return False
+def update_and_dispatch(gh, number: int, sha: str, sleep_fn=time.sleep) -> None:
+    """update-branch, wait for new head, workflow_dispatch tests / mechanical-check."""
     try:
         gh.update_branch(number, sha)
     except RuntimeError as exc:
         gh.create_comment(number, behind_notice(sha, False, detail=str(exc)))
         print(f"UPDATE FAIL #{number}: {exc}")
-        return True
+        return
     fresh = wait_new_head(gh, number, sha, sleep_fn=sleep_fn)
     new_sha = (fresh.get("head") or {}).get("sha") or ""
     detail = ""
@@ -105,7 +119,38 @@ def update_if_behind(gh, number: int, sha: str, result: dict, waiting_fn, sleep_
         print(f"UPDATE #{number} head SHA 未變")
     gh.create_comment(number, behind_notice(sha, True, detail=detail, new_sha=dispatched))
     print(f"UPDATED #{number} from main; old review {sha[:12]} invalid")
+
+
+def update_if_behind(gh, number: int, sha: str, result: dict, waiting_fn, sleep_fn=time.sleep) -> bool:
+    waiting = waiting_fn(result)
+    if not (result.get("ok") or waiting):
+        return False
+    fresh = gh.get_pr(number)
+    if not should_update_behind(fresh, result.get("ok"), waiting):
+        return False
+    update_and_dispatch(gh, number, sha, sleep_fn=sleep_fn)
     return True
+
+
+def wake_behind_prs(gh, pulls: list[dict] | None = None, sleep_fn=time.sleep) -> list[int]:
+    """Used by post-merge-verify schedule: wake same-repo behind non-draft PRs."""
+    summaries = pulls if pulls is not None else gh.list_open_pulls()
+    woke: list[int] = []
+    for summary in summaries:
+        number = int(summary.get("number") or 0)
+        if not number:
+            continue
+        if summary.get("draft"):
+            print(f"SKIP #{number} draft")
+            continue
+        pr = gh.get_pr(number)
+        if not should_wake_behind(pr):
+            print(f"SKIP #{number} not same-repo behind open")
+            continue
+        sha = ((pr.get("head") or {}).get("sha") or "")
+        update_and_dispatch(gh, number, sha, sleep_fn=sleep_fn)
+        woke.append(number)
+    return woke
 
 
 def behind_notice(old_sha: str, updated: bool, detail: str = "", new_sha: str = "") -> str:
